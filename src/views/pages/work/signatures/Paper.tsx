@@ -85,8 +85,8 @@ function Paper({ doc, env, page, total, clauses, start }: { doc: M.DocDef; env: 
         <>
           <div className="sg-lh">
             <div>
-              <div className="sg-mark">{doc.org ?? "KILBRIDE GROUP"}</div>
-              {!doc.org && <div className="sg-tag">Plumbing and heating supplies</div>}
+              <div className="sg-mark">{doc.org ?? "DENTAL PRACTICE OS"}</div>
+              {!doc.org && <div className="sg-tag">Dental practice</div>}
             </div>
             <div className="sg-addr">{doc.addr ?? "Little Island, Cork"}<br />Ref {doc.ref}</div>
           </div>

@@ -1,6 +1,7 @@
 import { BRIEF, BRIEF_SOURCES } from "../../../logic/briefData";
 import { AGENT_DEFS } from "../../../logic/data";
 import * as Cal from "../work/calendar/model";
+import { scenarioDate } from "../../../runtime/scenarioClock";
 
 /* Types, text tokens and derived values for Home › Brief. Seeds live in logic/briefData.js. */
 
@@ -80,16 +81,16 @@ export const agentById = (id: string) => (AGENT_DEFS as unknown as AgentDef[]).f
 const DAY = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
 
 /** Fills {today}, {in:N} and {owner}, so the seed always reads as this morning. */
-export function fill(text: string, owner: string, now: Date = new Date()): string {
+export function fill(text: string, owner: string, now: Date = scenarioDate()): string {
   return text
     .replace(/\{today\}/g, DAY[now.getDay()])
     .replace(/\{in:(\d+)\}/g, (_m: string, n: string) => DAY[(now.getDay() + Number(n)) % 7])
     .replace(/\{owner\}/g, owner);
 }
 
-export const dateLine = (now: Date = new Date()) => DAY[now.getDay()] + " " + now.getDate() + " " + Cal.MONTH[now.getMonth()];
+export const dateLine = (now: Date = scenarioDate()) => DAY[now.getDay()] + " " + now.getDate() + " " + Cal.MONTH[now.getMonth()];
 
-export const clock = (now: Date = new Date()) => String(now.getHours()).padStart(2, "0") + ":" + String(now.getMinutes()).padStart(2, "0");
+export const clock = (now: Date = scenarioDate()) => String(now.getHours()).padStart(2, "0") + ":" + String(now.getMinutes()).padStart(2, "0");
 
 /** "backups, payroll, VAT and insurance cover" */
 export const listJoin = (xs: string[]) => (xs.length < 2 ? xs.join("") : xs.slice(0, -1).join(", ") + " and " + xs[xs.length - 1]);
@@ -131,7 +132,7 @@ export const sectionOf = (target: string | null): string | null => {
 export type Upcoming = { id: string; kind: Cal.Kind; title: string; note: string; who: string[]; day: string; dayLong: string; time: string; today: boolean };
 
 /** The owner's next meetings, calls and focus blocks from now on. Agent routines are left out. */
-export function upcoming(limit = 4, now: Date = new Date()): Upcoming[] {
+export function upcoming(limit = 4, now: Date = scenarioDate()): Upcoming[] {
   const today = Cal.todayDate();
   const mins = now.getHours() * 60 + now.getMinutes();
   const ws = Cal.weekStart(today);

@@ -1,6 +1,9 @@
 /* Seed data for Home › Brief, the owner's morning brief. Re-skin per client like data.js.
    The shape is fixed (CLAUDE.md, "Brief"): change the words, never the sections.
 
+   Dental practice demo: Dr David O'Malley's brief for Monday 30 November 2026, 09:40.
+   Every record named here is synthetic and matches the practice seed in logic/dental/seed.ts.
+
    Text tokens keep the demo reading as this morning, whatever day it is opened:
      {today}   this weekday, e.g. "Tuesday"
      {in:N}    the weekday N days from today, e.g. {in:2} on a Tuesday is "Thursday"
@@ -8,47 +11,53 @@
    Sources are keys of BRIEF_SOURCES. Every line names one. */
 
 /* Every tool the brief read this morning and when it last synced. A source may carry `failed`,
-   the reason it did not come through; the demo has none, so the rail reads "Every tool came through". */
+   the reason it did not come through; the demo has none, so the rail reads "Every tool came through".
+   Coincidental is the practice's system of record: its import here is simulated and read-only. */
 export const BRIEF_SOURCES = {
-  gmail:    {name:"Gmail", abbr:"GM", tint:"#f07a9d", synced:"06:59"},
-  whatsapp: {name:"WhatsApp", abbr:"WA", tint:"#5fe0a8", synced:"06:52"},
-  phone:    {name:"Phone line", abbr:"PH", tint:"#e6c78a", synced:"06:30"},
-  sage:     {name:"Sage", abbr:"SG", tint:"#6ad0f0", synced:"06:58"},
-  hubspot:  {name:"HubSpot", abbr:"HS", tint:"#f0994b", synced:"06:54"},
-  google:   {name:"Google reviews", abbr:"GO", tint:"#9fb4ff", synced:"06:40"},
-  calendar: {name:"Calendar", abbr:"CA", tint:"#c8b4f0", synced:"07:00"},
-  pulse:    {name:"Pulse", abbr:"PL", tint:"var(--accent)", synced:"07:00"},
-  xero:     {name:"Xero", abbr:"XR", tint:"#8fa6ff", synced:"06:56"}
+  coin:       {name:"Coincidental (simulated import)", abbr:"CO", tint:"#6ad0f0", synced:"07:00"},
+  phone:      {name:"Phone and voicemail", abbr:"PH", tint:"#e6c78a", synced:"09:31"},
+  email:      {name:"Practice email", abbr:"EM", tint:"#f07a9d", synced:"09:30"},
+  whatsapp:   {name:"WhatsApp", abbr:"WA", tint:"#5fe0a8", synced:"09:30"},
+  paper:      {name:"Paper forms and receipts", abbr:"PA", tint:"#c8b4f0", synced:"07:00"},
+  card:       {name:"Card terminal", abbr:"CT", tint:"#9fb4ff", synced:"09:39"},
+  links:      {name:"Payment links", abbr:"LK", tint:"#f0994b", synced:"09:39"},
+  sheets:     {name:"Google Sheets cash book", abbr:"GS", tint:"#a8e0c0", synced:"07:00"},
+  accountant: {name:"Accountant export", abbr:"AX", tint:"#f0c48a", synced:"07:00"},
+  pulse:      {name:"Pulse", abbr:"PU", tint:"var(--accent)", synced:"09:40"}
 };
 
 export const BRIEF = {
-  compiledAt: "07:00",
-  readMins: 6,
+  compiledAt: "09:38",
+  readMins: 5,
   /* calm | watch | act: the chip beside the date */
   status: "watch",
-  headline: "Two things need you before lunch: the Munster order and the Ballincollig lease.",
+  headline: "Three things need you: Friday's €50 cash gap, the 14:15 that just came free and the new SOP-003 checklist.",
 
   /* Needs you: at most three, the decisions only the owner can make.
      kind: decision | deadline | overdue | risk.
      Actions: done = mark handled with that label, ask = put the question to Helios on Home,
      open = an Approvals id whose work viewer opens.
      sync ties an item to the rest of Pulse: inbox = an ITEMS key, approval = an Approvals id.
+     Acting here runs the same practice action as Finance, Diary and Clinical ops.
      joined: one fact per tool about the same record. Make one item do this: it is the line that sells. */
   needs: [
-    {id:"po", kind:"decision", title:"Approve PO-4471, €14,280 to Munster Plumbing",
-     why:"€4,280 over your sign-off, so it came to you. Both lines feed {in:2}'s jobs at June prices.",
-     sources:["pulse","sage","gmail"],
-     primary:{label:"Approve", done:"Approved"}, secondary:{label:"View order", open:"a1"},
-     sync:{inbox:"po", approval:"a1"}},
-    {id:"lease", kind:"deadline", title:"Ballincollig lease: renew or walk",
-     why:"Notice closes {in:2}. The depot brings in 38% of counter revenue, and rent is 4.1% of that. The landlord emailed new terms last night.",
-     sources:["pulse","sage","gmail"],
-     primary:{label:"Prep me", ask:"Should we renew the Ballincollig lease?"}, secondary:{label:"Not today", done:"Moved to {in:1}"},
-     sync:{inbox:"task"}},
-    {id:"dunne", kind:"overdue", title:"Dunne & Sons: send the instalment offer",
-     joined:[["sage","Owes €28,410, now 74 days late"], ["pulse","Still ordering every week at the counter"],
-             ["gmail","Two reminders unanswered"], ["phone","Liam rang at 18:42 asking to spread it out"]],
-     primary:{label:"Send offer", done:"Offer sent"}, secondary:{label:"Ask", ask:"What changed on Dunne & Sons?"}}
+    {id:"close", kind:"decision", title:"Post receipt CASH-050 so Friday balances",
+     joined:[["paper","Cash receipt CASH-050: €50 from Sarah Quinn at 16:20, scanned at 18:02"],
+             ["card","Card terminal €700, links €550 and patient finance €450 all match"],
+             ["coin","Invoice INV-4791 still shows €50 owing for the same visit"],
+             ["sheets","The cash book is €50 short for Friday 27 November"]],
+     primary:{label:"Post CASH-050", done:"Posted, Friday balances"}, secondary:{label:"Ask", ask:"Why is Friday's close €50 out?"},
+     sync:{inbox:"close", approval:"a-close"}},
+    {id:"slot", kind:"deadline", title:"Offer today's 14:15 to Róisín Gallagher",
+     why:"Kevin Lynch cancelled at 09:31, freeing 45 minutes with you in Surgery 2. Róisín rang at 09:12 for the earliest new patient exam after 2pm. It passes every booking rule, and a €20 deposit holds it.",
+     sources:["phone","coin","pulse"],
+     primary:{label:"Review the offer", done:"Offer opened in the diary"}, secondary:{label:"Ask", ask:"Who else could take today's 14:15?"},
+     sync:{inbox:"slot"}},
+    {id:"sop", kind:"decision", title:"Approve SOP-003 v1.3, new patient exams",
+     why:"Recall review was skipped on 4 of 23 new patient visits, so 4 people left with no recall date (EXC-014). Aoife's draft makes it required before handoff and adds a checkout step to confirm the date. Waiting on you since Friday.",
+     sources:["pulse"],
+     primary:{label:"Approve v1.3", done:"v1.3 published"}, secondary:{label:"What changes", ask:"What changes in SOP-003 v1.3?"},
+     sync:{inbox:"sop", approval:"a-sop"}}
   ],
 
   /* Everything else that happened, one area each, always in this order:
@@ -61,168 +70,150 @@ export const BRIEF = {
      otherwise initials + tint, otherwise the source's own badge.
      tone: ok | warn | bad | accent | neutral */
   areas: [
-    {id:"inbox", title:"Inbox", tab:"Inbox", sources:["gmail"],
-     summary:"63 emails since 6pm. Six are worth your time and two need a reply today. Pulse filed the rest.",
-     footer:"57 others filed: 31 newsletters and promotions, 14 supplier updates and 12 internal threads.",
+    {id:"inbox", title:"Inbox", tab:"Inbox", sources:["email"],
+     summary:"14 emails since Friday evening. Four are worth your time and one needs a reply today. Pulse filed the rest.",
+     footer:"10 others filed: 5 supplier and lab notices, 3 newsletters and 2 internal threads.",
      items:[
-       {id:"e-hegarty", who:"Brian Hegarty", org:"Hegarty Property", person:"brian", at:"21:12", tag:["Needs reply","warn"],
-        title:"Ballincollig lease: renewal terms",
-        text:"Offers two more years at the same rent if you sign before the notice closes on {in:2}, and wants a call this week to agree it.",
-        note:"This is the lease decision at the top. Pulse put the new terms on the lease record.",
-        action:{label:"Draft reply", done:"Reply drafted"}, source:"gmail"},
-       {id:"e-casey", who:"Dermot Casey", org:"Casey Builders", person:"dermot", at:"19:46", tag:["Needs reply","warn"],
-        title:"Can {in:2}'s delivery move a day?",
-        text:"Phase two isn't ready for the copper, so he is asking to take {in:2}'s delivery at 8am the next morning instead.",
-        note:"Pulse checked the board: Van 02 has room that morning. A yes is drafted.",
-        action:{label:"Send yes", done:"Yes sent"}, source:"gmail"},
-       {id:"e-oriain", who:"Paul Ó Riain", org:"Ó Riain, Glanmire", initials:"PR", tint:"#a8e0c0", at:"18:40", tag:["Complaint","bad"],
-        title:"New boiler is knocking",
-        text:"The boiler Séamus swapped two weeks ago knocks when the heating comes on. He'd like someone out before the weekend.",
-        note:"Second callback on this site this quarter. Séamus is free {in:2} morning.",
-        action:{label:"Book Séamus", done:"Séamus booked"}, source:"gmail"},
-       {id:"e-fitz", who:"Máire Fitzgerald", org:"Fitzgerald Heating", initials:"MF", tint:"#e6c78a", at:"18:22", tag:["Decide","warn"],
-        title:"Credit limit for a school contract",
-        text:"Wants their limit raised from €10,000 to €15,000 to take on a school heating job in Midleton.",
-        note:"They are 63 days on €9,240 right now. Credit Control would wait until that clears.",
-        action:{label:"Ask Pulse", ask:"Should we raise Fitzgerald Heating's credit limit?"}, source:"gmail"},
-       {id:"e-munster", who:"Cathal Moore", org:"Munster Plumbing", initials:"CM", tint:"#c8b4f0", at:"18:05", tag:["FYI","neutral"],
-        title:"PO-4471 pricing confirmed",
-        text:"Confirms the June prices hold to the end of the month and the order ships the day you approve it.",
-        note:"That is the order waiting at the top of this brief.",
-        action:{label:"View order", open:"a1"}, source:"gmail"},
-       {id:"e-revenue", who:"Revenue", org:"revenue.ie", initials:"RV", tint:"#9fd6f0", at:"06:12", tag:["FYI","neutral"],
-        title:"VAT return received",
-        text:"The return Aoife filed on Friday is processed. Nothing more to pay.", source:"gmail"}
+       {id:"e-laoise", who:"Laoise Kenny", org:"Website form", initials:"LK", tint:"#c8b4f0", at:"Sun 20:14", tag:["Needs reply","warn"],
+        title:"Whitening: what it costs and how many visits",
+        text:"Asked on the website form on Sunday night about whitening, the price and how many visits it takes.",
+        note:"An administrative question, so Front Desk & Booking drafted a reply that offers a consultation first. It quotes no price before a dentist has seen her.",
+        action:{label:"Ask", ask:"What did we draft for Laoise Kenny?"}, source:"email"},
+       {id:"e-brian", who:"Brian Hegarty", org:"Hegarty & Co", person:"brian", at:"Fri 18:41", tag:["FYI","neutral"],
+        title:"November export, once Friday balances",
+        text:"Asks for the November ledger export this week and wants Friday's €50 explained before it goes.",
+        note:"That is the CASH-050 decision at the top. The check-in with Brian is in the calendar this week.", source:"email"},
+       {id:"e-coin", who:"Coincidental", org:"Vendor support", initials:"CI", tint:"#6ad0f0", at:"Fri 15:02", tag:["FYI","neutral"],
+        title:"Call booked about online booking and API access",
+        text:"Support confirmed Friday's call to go through the online booking module and what API access is possible.",
+        note:"Aoife owns it (TSK-210). Until then the import in Pulse stays simulated and read-only.", source:"email"},
+       {id:"e-lab", who:"Ardmore Dental Laboratory", org:"Lab", initials:"AL", tint:"#e6c78a", at:"07:48", tag:["FYI","neutral"],
+        title:"Two cases ready for the next collection",
+        text:"Both cases are finished and go out on the usual collection run.", source:"email"}
      ]},
 
-    {id:"messages", title:"Messages and calls", tab:"Messages", sources:["whatsapp","phone"],
-     summary:"A voicemail and three WhatsApps since you left. Liam Dunne wants to talk about paying in instalments.",
+    {id:"messages", title:"Messages and calls", tab:"Messages", sources:["phone","whatsapp"],
+     summary:"A voicemail over the weekend, a new patient call this morning and a WhatsApp from the waitlist. The voicemail mentions pain, so a dentist has it.",
      items:[
-       {id:"c-dunne", who:"Liam Dunne", org:"Dunne & Sons", initials:"LD", tint:"#e2a08c", at:"18:42", tag:["Voicemail","accent"],
-        title:"Voicemail, 48 seconds",
-        text:"“Martin, it's Liam. I know we're behind. Can we talk about spreading it over a couple of months? Ring me back.”",
-        note:"Fits the instalment offer at the top. Send it first, then call him.",
-        action:{label:"Call back", done:"Called back"}, source:"phone"},
-       {id:"c-mckenna", who:"Ger McKenna", org:"McKenna Transport", initials:"GM", tint:"#9fd6f0", at:"20:31", tag:["Needs reply","warn"],
-        title:"Asking for 30-day terms",
-        text:"Got the quote for the fleet depot fit-out and asks whether you can do 30-day terms on it.",
-        note:"New account. Credit Control suggests 14 days until the first two invoices are paid.",
-        action:{label:"Draft reply", done:"Reply drafted"}, source:"whatsapp"},
-       {id:"c-tom", who:"Tom Walsh", org:"Yard group", person:"tom", at:"22:14", tag:["FYI","neutral"],
-        title:"Van 04 is off until {in:3}",
-        text:"The garage is waiting on a part. He has doubled up Séamus and Kev on the Glanmire run so nothing drops.",
-        note:"Seven of the eleven late jobs are on Van 04's routes.", source:"whatsapp"},
-       {id:"c-niamh", who:"Niamh Cronin", org:"Counter group", person:"niamh", at:"06:51", tag:["FYI","neutral"],
-        title:"Two credit calls passed to Aoife",
-        text:"Two trade customers asked for more credit at the counter yesterday. The counter assistant won't make that call, so she handed them up.",
-        source:"whatsapp"}
+       {id:"c-dermot", who:"Dermot Lyons", org:"Voicemail", initials:"DL", tint:"#e2a08c", at:"Fri 17:52", tag:["With a dentist","accent"],
+        title:"Voicemail about pain and swelling",
+        text:"Rang after closing on Friday about pain and swelling, lower left, since Thursday.",
+        note:"Pulse doesn't assess symptoms or book emergencies. Front Desk & Booking passed it to reception and Dr Kavanagh to ring him back first.", source:"phone"},
+       {id:"c-roisin", who:"Róisín Gallagher", org:"New patient", initials:"RG", tint:"#a8e0c0", at:"09:12", tag:["Waitlist","accent"],
+        title:"Wants the earliest new patient check-up",
+        text:"Found the practice on Google and rang for the earliest check-up with any dentist. She is free after 2pm today and prefers a text.",
+        note:"Emma logged her as WL-07. She fits the 14:15 at the top of this brief.", source:"phone"},
+       {id:"c-brid", who:"Bríd Maguire", org:"WhatsApp", initials:"BM", tint:"#9fd6f0", at:"Sat 10:05", tag:["FYI","neutral"],
+        title:"Still hoping for an earlier hygiene visit",
+        text:"Asked whether a morning hygiene slot has opened up.",
+        note:"She is already on the waitlist as WL-04. Nothing has opened in Orla's mornings yet.", source:"whatsapp"}
      ]},
 
-    {id:"money", title:"Money", tab:"Money", sources:["sage","xero"],
-     summary:"€7,300 came in overnight from two customers and 148 invoices posted to Xero. Debt over 60 days is up, and nearly all of it is Dunne & Sons.",
+    {id:"money", title:"Money", tab:"Money", sources:["card","links","sheets","accountant"],
+     summary:"Friday took €1,850 and the ledger shows €1,800. The €50 is one cash receipt that was never entered. Two card payments have come in this morning.",
      numbers:[
-       {label:"Cash collected", value:"€368k", delta:"+4%", tone:"up", note:"on a normal month", source:"sage",
-        spark:[.5,.56,.5,.62,.58,.68,.66,.74,.8]},
-       {label:"Overdue debt", value:"€41.2k", delta:"+€8.4k", tone:"down", note:"nearly all Dunne & Sons", source:"sage",
-        spark:[.3,.34,.4,.38,.46,.5,.6,.7,.84]}
+       {label:"Friday's takings", value:"€1,850", delta:"€50 not in the ledger", tone:"down", note:"all of it cash", source:"sheets",
+        spark:[.52,.6,.48,.66,.58,.7,.62,.74,.8]},
+       {label:"Paid this morning", value:"€125", delta:"2 payments", tone:"up", note:"both matched to invoices", source:"card",
+        spark:[.2,.34,.3,.42,.38,.5,.46,.58,.66]}
      ],
      items:[
-       {id:"m-casey", who:"Casey Builders", at:"23:10", tag:["Paid","ok"],
-        title:"Paid €6,120 against INV-10388",
-        text:"Matched to the invoice and cleared. They pay in 12 days on average now, the best on the ledger.", source:"sage"},
-       {id:"m-glanmire", who:"Glanmire Mechanical", at:"06:30", tag:["Paid","ok"],
-        title:"Paid €1,180, on time",
-        text:"Their account is clear again.", source:"sage"},
-       {id:"m-riverside", who:"Riverside Developments", at:"Yesterday", tag:["Chased","neutral"],
-        title:"€3,560 is now 61 days old",
-        text:"Credit Control sent the second reminder yesterday. They accepted a new quote last night, so a friendly call should do it.",
-        action:{label:"Who owes us", ask:"Who owes us money?"}, source:"sage"},
-       {id:"m-xero", who:"Xero", at:"02:14", tag:["Posted","ok"],
-        title:"148 invoices posted overnight",
-        text:"Every invoice raised yesterday is in Xero, and the ledger matches Pulse line for line.",
-        note:"Ops Watchdog renewed the connection at 02:14, before its token lapsed. Nothing queued.",
-        source:"xero"}
+       {id:"m-close", who:"Friday's close", at:"Fri 18:00", tag:["€50 out","warn"],
+        title:"€1,850 taken, €1,800 in the ledger",
+        text:"Card €700, payment links €550 and patient finance €450 all match. Cash counted €150 against €100 in the ledger.",
+        note:"Finance & Close traced the gap to receipt CASH-050. That is the decision at the top.", source:"sheets"},
+       {id:"m-fiona", who:"Fiona Brady", at:"09:34", tag:["Paid","ok"],
+        title:"Paid €60 against INV-4801",
+        text:"Routine exam with Dr Kavanagh. Paid by card at checkout and cleared.", source:"card"},
+       {id:"m-niamh", who:"Niamh Costello", at:"09:39", tag:["Paid","ok"],
+        title:"Paid €65 against INV-4802",
+        text:"Scale and polish with Orla. Her €20 deposit came off the bill, so €65 by card cleared it.", source:"card"},
+       {id:"m-export", who:"Accountant export", at:"07:00", tag:["Waiting","neutral"],
+        title:"November export ready once Friday balances",
+        text:"Built from posted lines only, for Hegarty & Co. It goes when Aoife sends it.",
+        note:"Post CASH-050 first so the export and the cash book agree.", source:"accountant"}
      ]},
 
-    {id:"customers", title:"Customers and sales", tab:"Customers", sources:["hubspot","google","pulse"],
-     summary:"Best month for enquiries this year. A new fleet customer came in overnight, one quote was won and one is about to lapse.",
+    {id:"customers", title:"Patients and growth", tab:"Patients", sources:["coin","pulse"],
+     summary:"18 recalls are due: 8 are drafted for one approval, 6 are held with a reason and 4 more fall due this week. Missed appointments are running above target.",
      numbers:[
-       {label:"Enquiries", value:"184", delta:"Best this year", tone:"up", note:"mostly referrals", source:"hubspot",
-        spark:[.3,.4,.36,.5,.46,.6,.58,.7,.86]},
-       {label:"Quotes won", value:"41%", delta:"−3pt", tone:"down", note:"bigger quotes are slower to close", source:"hubspot",
-        spark:[.7,.66,.7,.6,.62,.55,.58,.5,.48]}
+       {label:"Missed appointments", value:"7.2%", delta:"target 5%", tone:"down", note:"21 of 292 in 90 days", source:"coin",
+        spark:[.4,.44,.5,.46,.55,.58,.62,.66,.72]},
+       {label:"Recalls ready", value:"8", delta:"6 held", tone:"up", note:"from each clinician's interval", source:"pulse",
+        spark:[.3,.36,.4,.38,.5,.54,.6,.66,.76]}
      ],
      items:[
-       {id:"s-mckenna", who:"McKenna Transport", at:"20:02", tag:["New lead","accent"],
-        title:"Fleet depot fit-out, Little Island",
-        text:"Web enquiry for heating and plumbing in a new 14-van depot. Sales Agent scored it 82 out of 100 and replied within four minutes.",
-        note:"Their WhatsApp about terms is under Messages.",
-        action:{label:"Book a call", done:"Call booked"}, source:"hubspot"},
-       {id:"s-riverside", who:"Riverside Developments", at:"21:30", tag:["Won","ok"],
-        title:"Accepted the block C quote, €18,240",
-        text:"Tom's quote went out on Monday and was accepted by email last night. Pulse opened the job and booked the survey.", source:"hubspot"},
-       {id:"s-kelleher", who:"Kelleher, Cobh", at:"Ends {in:2}", tag:["Expiring","warn"],
-        title:"Bathroom refit quote, €4,950",
-        text:"Two follow-ups and no reply. The quote lapses on {in:2} and the prices go with it.",
-        note:"A short note from you lands better than a third reminder.",
-        action:{label:"Send nudge", done:"Nudge sent"}, source:"hubspot"},
-       {id:"s-casey", who:"Casey Builders", at:"21:41", tag:["Signed","ok"],
-        title:"Phase two variation signed, €2,400",
-        text:"Dermot signed the variation for the extra radiators in Pulse. It is filed against the job and the framework.", source:"pulse"},
-       {id:"s-review", who:"Siobhán K.", at:"20:47", tag:["5 stars","ok"],
-        title:"New Google review",
-        text:"“Séamus was in and out in an hour and left the place spotless. Will be using Kilbride again.”",
-        action:{label:"Reply", done:"Reply posted"}, source:"google"}
+       {id:"p-recall", who:"Recall & Retention", at:"07:05", tag:["Approve","warn"],
+        title:"8 recall reminders drafted",
+        text:"Each uses the care preference on file and the interval the clinician set at the last exam. Marketing preferences are never used for recalls.",
+        note:"6 are held: a letter, no preference, an under-16 with no guardian contact, a possible duplicate, an interval to confirm and one phone only.",
+        action:{label:"Approve 8", done:"8 recalls approved"}, sync:{inbox:"recall", approval:"a-recall"}, source:"pulse"},
+       {id:"p-missed", who:"Missed appointments", at:"07:00", tag:["Above target","warn"],
+        title:"21 of the last 292 were no-shows",
+        text:"17 of the 21 had no deposit and no reply to the reminder.",
+        note:"Practice Performance suggests a call 48 hours ahead for unconfirmed bookings. Emma is chasing 3 unpaid deposit links for next week (TSK-209).",
+        action:{label:"Ask", ask:"Why are missed appointments above target?"}, source:"coin"},
+       {id:"p-sean", who:"Seán Murphy", at:"12:15", tag:["Plan","accent"],
+        title:"Crown plan TP-031, €950",
+        text:"In with Dr Kavanagh at 12:15 to go through the plan and the finance option. His consent form is due today.",
+        note:"The acceptance form is ready in Signatures for after the appointment.", source:"coin"},
+       {id:"p-review", who:"Niamh Costello", at:"09:42", tag:["Drafted","neutral"],
+        title:"Google review request drafted",
+        text:"She has marketing consent on file, so a short thank-you with the review link is ready for a person to send.",
+        note:"Another request is held: no marketing preference recorded for that patient.", source:"pulse"},
+       {id:"p-import", who:"Coincidental", at:"07:00", tag:["Simulated","neutral"],
+        title:"Overnight import: 1,148 patients, 312 appointments",
+        text:"Read-only and simulated in this demo. One possible duplicate turned up: two records for Liam Doherty.",
+        note:"Pulse won't merge them. Reception checks with him first.", source:"coin"}
      ]},
 
-    {id:"operations", title:"Jobs and operations", tab:"Jobs", sources:["pulse","calendar"],
-     summary:"Eleven jobs are late, mostly on Van 04's routes. Today's board is covered, with no slack if anyone calls in sick.",
+    {id:"operations", title:"Diary and clinical ops", tab:"Diary", sources:["pulse","coin"],
+     summary:"Chairs are 79.2% booked today, with one 45-minute gap at 14:15. One new SOP version waits on you and one exception is open.",
      numbers:[
-       {label:"Late jobs", value:"11", delta:"7 at Ballincollig", tone:"down", note:"since Van 04 went off the road", source:"pulse",
-        spark:[.3,.36,.3,.44,.4,.5,.56,.7,.85]},
-       {label:"Jobs completed", value:"126", delta:"+4", tone:"up", note:"last 30 days", source:"pulse",
-        spark:[.5,.6,.5,.66,.6,.7,.66,.76,.84]}
+       {label:"Chair time today", value:"79.2%", delta:"570 of 720 min", tone:"down", note:"before the 14:15 is refilled", source:"pulse",
+        spark:[.62,.7,.8,.68,.58,.74,.86,.72,.66]},
+       {label:"Open SOP exceptions", value:"2", delta:"1 has a task", tone:"down", note:"EXC-014 and EXC-015", source:"pulse",
+        spark:[.2,.2,.3,.3,.4,.3,.4,.5,.5]}
      ],
      items:[
-       {id:"o-board", who:"Today's board", at:"07:00", tag:["9 jobs","neutral"],
-        title:"Nine jobs, two crews doubled",
-        text:"With Van 04 off the road, Tom has paired crews on the Glanmire and Douglas runs. Everything is covered.", source:"pulse"},
-       {id:"o-visit", who:"Depot check", at:"{in:2} 09:00", tag:["Assigned","ok"],
-        title:"Séamus has {in:2}'s depot check",
-        text:"Visit Scout assigned him overnight. He is the only installer free that morning.",
-        action:{label:"Confirm", done:"Confirmed"}, sync:{inbox:"visit"}, source:"pulse"},
-       {id:"o-stock", who:"Stock Watch", at:"06:45", tag:["Low stock","warn"],
-        title:"Two lines below reorder point",
-        text:"22mm copper tube and compression elbows run short before {in:2}'s jobs.",
-        note:"PO-4471 covers both the moment you approve it.",
-        action:{label:"View order", open:"a1"}, source:"pulse"},
-       {id:"o-cert", who:"Certificates", at:"Yesterday", tag:["Booked","ok"],
-        title:"Séamus's gas safe renewal is booked",
-        text:"His registration runs to 14 November. The sixty-day reminder went out and the renewal is in the diary this week.",
-        source:"pulse"}
+       {id:"o-diary", who:"Today's diary", at:"09:40", tag:["Two surgeries","neutral"],
+        title:"Dr Kavanagh in Surgery 1, Orla then you in Surgery 2",
+        text:"Dr Kavanagh works 9 to 1 and 2 to 4. Orla's hygiene list runs the morning, and your exams and treatment start at 2.",
+        note:"Ann Marie Reilly's root canal is with you at 3 (TP-028).", source:"coin"},
+       {id:"o-exc", who:"EXC-015", at:"Fri 12:05", tag:["Open","warn"],
+        title:"Medical history forms out of date on two hygiene visits",
+        text:"Two hygiene visits started with a form over 12 months old, so the SOP-002 step was missed.",
+        note:"Aoife opened it on Friday. Reception can check forms at arrival from today.",
+        action:{label:"Ask", ask:"What happened with EXC-015?"}, source:"pulse"},
+       {id:"o-training", who:"SOP-003 training", at:"Thu 13:00", tag:["Booked","ok"],
+        title:"Team training on v1.3, Thursday at 1",
+        text:"Booked into Thursday's lunch for the whole team, so everyone knows the two new recall steps.", source:"pulse"},
+       {id:"o-vendor", who:"Coincidental call", at:"Fri 11:00", tag:["Booked","ok"],
+        title:"Online booking and API access, Friday at 11",
+        text:"Aoife and you with the vendor. The questions are on TSK-210.", source:"email"}
      ]}
   ],
 
   /* who = a person key in calendarData.js (CAL_PEOPLE). state: in | free | out | stretched */
   team: {
-    summary: "12 of 14 in. Timesheets: 9 of 12 filed.",
+    summary: "All 7 in today. Dr Kavanagh and Orla are fully booked this morning.",
     people: [
-      {who:"tom", state:"stretched", note:"Running the yard two vans down."},
-      {who:"seamus", state:"free", note:"Only installer free {in:2} morning."},
-      {who:"aoife", state:"in", note:"Closing the month. Waiting on Dunne."},
-      {who:"niamh", state:"in", note:"On the counter. Two credit calls handed up."}
+      {who:"emma", state:"stretched", note:"On reception alone until 10. Chasing 3 deposit links."},
+      {who:"sinead", state:"in", note:"Ringing Dermot Lyons back between patients."},
+      {who:"aoife", state:"in", note:"SOP-003 v1.3 is her draft. Free after 11."},
+      {who:"orla", state:"in", note:"Hygiene list full until 1."}
     ]
   },
 
   /* Agents overnight: id = an agent in AGENT_DEFS (data.js), mins = work it saved */
   agents: [
-    {id:"credit", did:"Drafted three chases and sent none. They wait for your yes.", mins:40},
-    {id:"ops", did:"Renewed the Xero connection at 02:14, before its token lapsed. 148 invoices posted.", mins:25},
-    {id:"stock", did:"Raised two order lines for {in:2}'s jobs. That is PO-4471.", mins:30},
-    {id:"visits", did:"Put Séamus on {in:2}'s depot check.", mins:15}
+    {id:"recall", did:"Drafted 8 recall reminders and held 6, each with its reason.", mins:45},
+    {id:"finance", did:"Matched Friday's card, link and finance batches and traced the €50 to receipt CASH-050.", mins:35},
+    {id:"booking", did:"Handed Friday's voicemail to Dr Kavanagh, drafted Laoise Kenny's reply and checked 3 unpaid deposit links.", mins:30},
+    {id:"coo", did:"Wrote the weekly review: chairs at 79.2% today and missed appointments at 7.2% against 5%.", mins:25}
   ],
 
-  clear: ["backups", "payroll", "VAT", "insurance cover", "every connection"],
+  clear: ["card batches", "payment links", "patient finance", "the overnight import", "every connection"],
 
   /* The voice note. Written for the ear: numbers the way people say them.
      target = a needs id, an area id, or headline | coming | agents | clear.
@@ -231,18 +222,18 @@ export const BRIEF = {
     lang: ["en-IE", "en-GB", "en-AU", "en-US"],
     rate: 1,
     script: [
-      {target:"headline", text:"Good morning {owner}. Here's your brief for {today}. Two things need you before lunch: the Munster order, and the Ballincollig lease."},
-      {target:"po", text:"First, the Munster purchase order. Fourteen thousand, two hundred and eighty euro. That's about four thousand over your sign-off, so it came to you. It covers {in:2}'s jobs at June prices."},
-      {target:"lease", text:"Second, Ballincollig. The lease notice closes {in:2}. That depot brings in thirty-eight percent of counter revenue, and the rent is about four percent of that. The landlord emailed new terms last night."},
-      {target:"dunne", text:"Then Dunne and Sons. They owe twenty-eight thousand, seventy-four days late, but they're still ordering every week. Liam rang last night asking to spread it out, so the instalment offer is drafted and waiting on you."},
-      {target:"inbox", text:"Your inbox. Sixty-three emails came in overnight, and six are worth your time. Brian Hegarty is offering two more years on the lease at the same rent. Dermot wants {in:2}'s delivery moved by a day, and there's room on Van Two. And a customer in Glanmire says the new boiler is knocking. The rest is filed."},
-      {target:"messages", text:"On messages. Liam Dunne left that voicemail. McKenna Transport want thirty-day terms on their quote. And Tom has doubled up the crews while Van Four is off the road."},
-      {target:"money", text:"On money. Seven thousand three hundred came in overnight, most of it from Casey Builders. Cash collected is up four percent on a normal month. Overdue debt is up eight thousand, nearly all Dunne. And a hundred and forty-eight invoices posted to Xero overnight."},
-      {target:"customers", text:"On customers. Enquiries had their best month this year. McKenna Transport came in overnight and scored eighty-two out of a hundred. Riverside accepted the block C quote. And the Kelleher quote in Cobh runs out {in:2} with no reply."},
-      {target:"operations", text:"On jobs. Eleven are running late, seven of them at Ballincollig since Van Four went off the road. Séamus has the depot check, and the stock order is ready once you approve Munster."},
+      {target:"headline", text:"Good morning {owner}. Here's your brief for {today}. Three things need you: Friday's fifty euro cash gap, the two fifteen that just came free, and the new checklist for new patient exams."},
+      {target:"close", text:"First, Friday's close. The practice took one thousand, eight hundred and fifty, and the ledger shows eighteen hundred. Card, links and patient finance all match, so the gap is cash. Sarah Quinn paid fifty euro at twenty past four, the paper receipt was scanned, but it was never entered. Post it once and Friday balances."},
+      {target:"slot", text:"Second, Kevin Lynch cancelled his two fifteen with you this morning. Róisín Gallagher rang at twelve minutes past nine looking for the earliest new patient check-up after two. She fits every rule, and a twenty euro deposit holds it. The offer is drafted and waiting."},
+      {target:"sop", text:"Third, the new patient checklist. The recall review was skipped on four of the last twenty-three new patients. Aoife's version one point three makes it required and adds a checkout step to confirm the date. It's been waiting on you since Friday."},
+      {target:"inbox", text:"Your inbox. Fourteen emails since Friday evening, and four matter. Laoise Kenny asked about whitening, and a reply offering a consultation is drafted. Brian Hegarty wants the November export once Friday balances. And the Coincidental call about online booking is confirmed for Friday."},
+      {target:"messages", text:"On messages. Dermot Lyons left a voicemail on Friday about pain and swelling. That went straight to Dr Kavanagh to ring him back. Róisín Gallagher rang this morning, and Bríd Maguire is still hoping for an earlier hygiene slot."},
+      {target:"money", text:"On money. Friday took eighteen fifty against eighteen hundred in the ledger, and the fifty is that one receipt. Two card payments came in this morning, sixty euro and sixty-five."},
+      {target:"customers", text:"On patients. Eighteen recalls are due. Eight are drafted and ready for one approval, and six are held, each with a reason. Missed appointments are at seven point two percent against a target of five, and most of those had no deposit."},
+      {target:"operations", text:"On the diary. The chairs are seventy-nine percent booked today, with one gap at two fifteen. One exception is open: two hygiene visits started with an old medical history form. And the team training on the new checklist is Thursday at one."},
       {target:"coming", text:"{coming}"},
-      {target:"agents", text:"While you slept, the agents put in close to two hours of work. Three chases drafted, the Xero connection renewed before it lapsed, the stock order raised, and Séamus booked for the depot check."},
-      {target:"clear", text:"Everything else checked out: backups, payroll, VAT, insurance and every connection. That's you sorted, {owner}."}
+      {target:"agents", text:"Overnight, the agents put in over two hours of work. Eight recalls drafted, Friday's gap traced to one receipt, the voicemail handed to a dentist, and the weekly review written."},
+      {target:"clear", text:"Everything else checked out: card batches, payment links, patient finance and the overnight import. That's you sorted, {owner}."}
     ]
   }
 };

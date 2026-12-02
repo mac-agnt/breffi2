@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { ITEMS, NOTIFY, OWNER, TEAM_TODAY } from "../../logic/data";
 import { CAL_PEOPLE } from "../../logic/calendarData";
 import { fillWeek, todayDate, weekStart, ymd, type Ev } from "../pages/work/calendar/model";
+import { scenarioNow } from "../../runtime/scenarioClock";
 
 /* Derived values for the top-bar island and its Today card, Team today and the
    status control on the rail card. Seeds: NOTIFY, TEAM_TODAY and OWNER in data.js. */
@@ -47,7 +48,7 @@ export type Mate = {
 
 export const MIN = 60000;
 /* Seeds count from when the app opened, so the demo always reads as this morning. */
-const T0 = Date.now();
+const T0 = scenarioNow();
 const round5 = (t: number) => Math.round(t / (5 * MIN)) * 5 * MIN;
 const atDay = (day: number, hhmm: string) => {
   const d = todayDate();
@@ -212,9 +213,9 @@ export const progress = (start: number, end: number, now: number) => (end <= sta
 
 /** The current time, refreshed every few seconds so countdowns stay live. */
 export function useNow(step = 5000) {
-  const [t, setT] = useState(() => Date.now());
+  const [t, setT] = useState(() => scenarioNow());
   useEffect(() => {
-    const id = window.setInterval(() => setT(Date.now()), step);
+    const id = window.setInterval(() => setT(scenarioNow()), step);
     return () => window.clearInterval(id);
   }, [step]);
   return t;

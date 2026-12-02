@@ -1,0 +1,35 @@
+/* Practice systems panel in Settings (src/views/practice/Systems.tsx). Theme tokens only; container queries on .ui-page. */
+
+.sy-wrap{display:flex;flex-direction:column;gap:12px;margin-bottom:12px}
+.ad-pane .sy-wrap{margin-bottom:0}
+.sy-list{display:flex;flex-direction:column}
+.sy-row{display:grid;grid-template-columns:36px minmax(0,1fr) auto;gap:14px;align-items:start;padding:14px 20px;border-top:1px solid var(--border);
+  animation:rowIn .3s var(--ease) backwards;animation-delay:calc(var(--i,0) * 30ms)}
+.sy-mark{width:36px;height:36px;display:inline-grid;place-items:center;border-radius:10px;background:var(--surface-2);color:var(--dim)}
+.sy-mark[data-logo]{background:var(--tile,var(--surface-2))}
+.sy-main{display:flex;flex-direction:column;gap:4px;min-width:0}
+.sy-title{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.sy-title b{font-size:13.5px;font-weight:600;color:var(--ink)}
+.sy-stale{font-size:12px;color:var(--warn)}
+.sy-role{margin:0;font-size:12.5px;line-height:1.45;color:var(--body)}
+.sy-maps{display:flex;flex-wrap:wrap;gap:6px;margin-top:2px}
+.sy-map{display:inline-flex;align-items:center;gap:5px;padding:3px 8px;border-radius:999px;background:var(--surface-2);font-size:11.5px;color:var(--dim)}
+.sy-map b{font-weight:500;color:var(--ink)}
+.sy-note{margin:0;font-size:12px;line-height:1.45;color:var(--faint)}
+.sy-side{display:flex;flex-direction:column;align-items:flex-end;gap:8px;min-width:150px}
+.sy-when{display:inline-flex;align-items:center;gap:5px;font-size:12px;color:var(--dim);white-space:nowrap}
+.sy-manual{font-size:12px}
+.sy-foot{padding:12px 20px 16px;border-top:1px solid var(--border)}
+
+.sy-compact{margin-bottom:12px}
+.sy-compact-row{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.sy-compact-text{display:flex;flex-direction:column;gap:2px;min-width:0}
+.sy-compact-text b{font-size:13.5px;font-weight:600;color:var(--ink)}
+.sy-compact-text span{font-size:12.5px;color:var(--dim)}
+
+@container page (max-width:720px){
+  .sy-row{grid-template-columns:36px minmax(0,1fr)}
+  .sy-side{grid-column:2;flex-direction:row;align-items:center;justify-content:space-between;min-width:0;flex-wrap:wrap}
+}
+
+@media (prefers-reduced-motion: reduce){.sy-row{animation:none}}

@@ -1,0 +1,75 @@
+/* Practice › Finance and the invoice drawer (src/views/practice/Finance.tsx, InvoiceDrawer.tsx).
+   Theme tokens only; container queries on .ui-page for narrow layouts. */
+
+.fi-figs{margin-bottom:12px}
+.fi-split{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-bottom:4px}
+.fi-split.is-close{grid-template-columns:minmax(0,1.25fr) minmax(0,1fr)}
+@container page (max-width:860px){.fi-split,.fi-split.is-close{grid-template-columns:minmax(0,1fr)}}
+
+.fi-id{font-weight:500;color:var(--ink);font-family:var(--mono);font-size:12.5px}
+.fi-dim{color:var(--faint)}
+.fi-owing{color:var(--warn)}
+.fi-zero{color:var(--ok)}
+.fi-pad{margin:4px 0;font-size:13px}
+.fi-body{margin:0;font-size:13px;line-height:1.55;color:var(--body)}
+.fi-link{padding:0;border:0;background:none;font:inherit;font-family:var(--mono);font-size:12.5px;color:var(--accent);cursor:pointer;text-decoration:underline;text-underline-offset:3px;text-decoration-color:var(--accent-line)}
+.fi-link:hover{text-decoration-color:currentColor}
+
+/* by method */
+.fi-methods{display:flex;flex-direction:column}
+.fi-method{display:grid;grid-template-columns:minmax(0,1fr) auto 90px;align-items:center;gap:12px;min-height:38px;border-top:1px solid var(--border);font-size:13px;color:var(--body)}
+.fi-method:first-child{border-top:0}
+.fi-method b{text-align:right;color:var(--ink);font-weight:500}
+.fi-method.is-total{font-weight:600;color:var(--ink)}
+.fi-method.is-total b{font-weight:600}
+
+/* attention rows */
+.fi-alert{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 0;border-top:1px solid var(--border)}
+.fi-alert:first-of-type{border-top:0}
+.fi-alert b{font-size:13px;font-weight:600;color:var(--ink)}
+.fi-alert p{margin:3px 0 0;font-size:12px;line-height:1.45;color:var(--dim)}
+.fi-alert.is-warn{margin:14px 0 0;padding:12px 14px;border:0;border-radius:12px;background:var(--warn-soft)}
+
+/* close */
+.fi-recon .ui-tr{min-height:42px;padding:0}
+.fi-recon .ui-tr.is-head{background:none}
+.fi-total .ui-td{font-weight:600;color:var(--ink)}
+.fi-done{display:flex;align-items:center;gap:8px;margin:12px 0 0;font-size:12.5px;color:var(--ok)}
+.fi-evidence{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:12px}
+.fi-evidence li{display:flex;gap:10px;align-items:flex-start;color:var(--dim)}
+.fi-evidence b{display:block;font-size:12.5px;font-weight:500;line-height:1.4;color:var(--ink)}
+.fi-evidence small{font-size:11.5px;color:var(--faint)}
+.fi-facts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 16px;margin:0}
+.fi-facts>div:last-child{grid-column:1 / -1}
+.fi-facts dt{font-size:11.5px;color:var(--faint);margin-bottom:2px}
+.fi-facts dd{margin:0;font-size:13px;line-height:1.45;color:var(--body)}
+.fi-row-end{display:flex;justify-content:flex-end;margin-top:14px}
+
+/* export */
+.fi-quick{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}
+.fi-dates{max-width:420px}
+.fi-export{margin-top:14px}
+.fi-export p{margin:0 0 8px;font-size:13px;color:var(--body)}
+.fi-export b{color:var(--ink)}
+.fi-csv{margin:0;padding:10px 12px;border-radius:10px;border:1px solid var(--border);background:var(--surface-2);font-family:var(--mono);font-size:11.5px;line-height:1.6;color:var(--dim);overflow-x:auto;white-space:pre}
+
+/* audit */
+.fi-audit{list-style:none;margin:0;padding:0}
+.fi-audit li{display:grid;grid-template-columns:130px minmax(0,1fr);gap:14px;padding:12px 20px;border-top:1px solid var(--border);font-size:12px}
+.fi-audit li:first-child{border-top:0}
+.fi-audit b{font-size:13px;font-weight:500;color:var(--ink)}
+.fi-audit p{margin:3px 0;font-size:12.5px;line-height:1.45;color:var(--body)}
+.fi-audit small{font-size:11.5px;color:var(--faint)}
+@container page (max-width:620px){.fi-audit li{grid-template-columns:minmax(0,1fr);gap:4px}}
+
+/* invoice drawer */
+.fi-d-sec{margin-bottom:18px}
+.fi-d-sec h3{margin:0 0 10px;font-size:14px;font-weight:600;color:var(--ink)}
+.fi-lines{display:flex;flex-direction:column}
+.fi-line{display:grid;grid-template-columns:84px minmax(0,1fr) 96px;gap:10px;align-items:center;min-height:36px;border-top:1px solid var(--border);font-size:13px;color:var(--body)}
+.fi-line:first-child{border-top:0}
+.fi-line b{text-align:right;font-weight:500;color:var(--ink)}
+.fi-line.is-total{font-weight:600;color:var(--ink)}
+.fi-balance{padding:14px 16px;border-radius:14px;border:1px solid var(--border);background:var(--surface-2)}
+.fi-take{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.fi-d-links{display:flex;gap:8px;margin-top:20px;padding-top:14px;border-top:1px solid var(--border)}

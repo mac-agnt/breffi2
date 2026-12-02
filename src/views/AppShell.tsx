@@ -3,7 +3,8 @@ import { arr, cat, css, cx, txt } from "../runtime/template";
 import AgentFace from "../components/AgentFace";
 import SideNav from "./SideNav";
 import type { MenuItem } from "../components/ui";
-import { ICONS } from "../logic/data";
+import { ICONS, OWNER } from "../logic/data";
+import PracticeOverlays, { PracticePage, RoleBar } from "./practice/PracticeOverlays";
 import TopBar from "./topbar/TopBar";
 import { MeMini, MeRow, MeStatus } from "./MeCard";
 import Metrics from "./pages/metrics/Metrics";
@@ -79,14 +80,14 @@ export default function AppShell({ v }: Props) {
       <nav data-rail-nav="1" style={css(v.railOuter)}>
         <div className={v.railOpen ? "rail-brand" : undefined} style={css(cat(v.railRowStyle, v.railOpen ? "" : "margin-bottom:18px"))}>
           <button className={cx("ix0", "ix1")} onClick={v.toggleRail} title={v.railLabel} style={{"width":"36px","height":"36px","flex":"none","border":"0","borderRadius":"var(--cta-r,11px)","background":"var(--accent-fill,var(--accent))","color":"var(--on-accent)","boxShadow":"var(--accent-glow,none)","cursor":"pointer","display":"flex","alignItems":"center","justifyContent":"center","fontSize":"13px","fontWeight":"600","padding":"0","transition":"transform .2s var(--ease)"}}>
-            {"K"}
+            {"D"}
           </button>
           <span style={css(v.brandStyle)}>
             <span style={{"display":"block","fontSize":"15px","fontWeight":"600","letterSpacing":"-.3px","color":"var(--ink)"}}>
-              {"Kilbride Group"}
+              {"Dental Practice OS"}
             </span>
             <span style={{"display":"block","marginTop":"2px","fontSize":"9px","fontWeight":"500","letterSpacing":".16em","color":"var(--accent)"}}>
-              {"PULSE · OPERATIONS"}
+              {"PULSE · PRACTICE DEMO"}
             </span>
           </span>
           {v.railOpen && (
@@ -107,7 +108,7 @@ export default function AppShell({ v }: Props) {
             <div className="me-card">
               <MeRow />
               <MeStatus />
-              <button className="ix4" onClick={v.goSettings} onPointerEnter={v.setBtnIn} onPointerLeave={v.setBtnOut} style={{"position":"relative","width":"100%","height":"44px","marginTop":"12px","display":"flex","alignItems":"center","gap":"10px","padding":"0 5px 0 16px","background":"var(--surface-2)","border":"1px solid var(--border)","borderRadius":"999px","color":"var(--ink)","fontSize":"14px","fontWeight":"600","letterSpacing":"-.1px","cursor":"pointer","overflow":"hidden","isolation":"isolate","boxShadow":"0 1px 0 rgba(255,255,255,.05) inset,0 2px 8px rgba(0,0,0,.18)","transition":"border-color .4s var(--ease)"}}>
+              {v.canSettings && <button className="ix4" onClick={v.goSettings} onPointerEnter={v.setBtnIn} onPointerLeave={v.setBtnOut} style={{"position":"relative","width":"100%","height":"44px","marginTop":"12px","display":"flex","alignItems":"center","gap":"10px","padding":"0 5px 0 16px","background":"var(--surface-2)","border":"1px solid var(--border)","borderRadius":"999px","color":"var(--ink)","fontSize":"14px","fontWeight":"600","letterSpacing":"-.1px","cursor":"pointer","overflow":"hidden","isolation":"isolate","boxShadow":"0 1px 0 rgba(255,255,255,.05) inset,0 2px 8px rgba(0,0,0,.18)","transition":"border-color .4s var(--ease)"}}>
                 <span style={css(v.setDotStyle)} />
                 <span style={css(v.setSheen)} />
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" style={css(v.setIconStyle)}>
@@ -127,28 +128,28 @@ export default function AppShell({ v }: Props) {
                     <path d="M5 12h14 M13 6l6 6-6 6" />
                   </svg>
                 </span>
-              </button>
+              </button>}
             </div>
           </>
         )}
         {v.railShut && (
           <>
-            <button className="ix5" onClick={v.goSettings} onPointerEnter={v.enterSettings} onPointerLeave={v.leaveSettings} style={css(v.settingsStyle)}>
+            {v.canSettings && <button className="ix5" onClick={v.goSettings} onPointerEnter={v.enterSettings} onPointerLeave={v.leaveSettings} style={css(v.settingsStyle)}>
               <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" style={css(v.settingsGlyphStyle)}>
                 <path d="M5.5 20v-5.5 M5.5 9.5V4 M12 20v-7.5 M12 7.5V4 M18.5 20v-4 M18.5 11V4 M3 12.5h5 M9.5 5.5h5 M16 14h5" />
               </svg>
               <span style={css(v.settingsInlineStyle)}>
                 {"Settings"}
               </span>
-            </button>
+            </button>}
             <div style={css(cat(v.railRowStyle, "margin-top:10px;padding:12px 10px;border-top:1px solid var(--border)"))}>
               <MeMini />
               <span style={css(v.brandStyle)}>
                 <span style={{"display":"block","fontSize":"14px","fontWeight":"500","color":"var(--ink)"}}>
-                  {"Martin Kilbride"}
+                  {OWNER.name}
                 </span>
                 <span style={{"display":"block","marginTop":"2px","fontSize":"12px","color":"var(--faint)"}}>
-                  {"Kilbride Group · Owner"}
+                  {OWNER.org + " · " + OWNER.role}
                 </span>
               </span>
             </div>
@@ -187,7 +188,9 @@ export default function AppShell({ v }: Props) {
           {v.isAgents && !v.agentsApprovals && !v.agentsOrg && <Agents v={v} />}
           {v.agentsOrg && <OrgChart v={v} />}
           {v.agentsApprovals && <AgentsApprovals v={v} />}
+          {v.practicePage && <PracticePage page={v.practicePage} />}
         </div>
+        <RoleBar />
       </main>
       {v.showFab && (
         <>
@@ -211,6 +214,7 @@ export default function AppShell({ v }: Props) {
       {v.newRec?.open && <NewRecordDialog v={v} />}
       {v.paletteOpen && <CommandPalette v={v} />}
       {v.bgGallery?.open && <BackgroundGallery v={v} />}
+      <PracticeOverlays />
     </div>
     </>
   );

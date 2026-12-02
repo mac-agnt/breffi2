@@ -15,8 +15,8 @@ const ALL: Person[] = (CONTACTS as unknown as string[][]).map((c) => ({ name: c[
 const EVENTS = ([] as string[][]).concat(DATA_EVENTS as unknown as string[][], PEOPLE_EVENTS as unknown as string[][], AI_EVENTS as unknown as string[][]);
 const ROSTER = PEOPLE as unknown as string[][];
 const ORG_ROWS = ORGS as unknown as string[][];
-const TONE: Record<string, Tone> = { staff: "accent", watch: "warn", "on stop": "bad" };
-const TINT: Record<string, string> = { staff: "var(--accent)", customer: "var(--ink)", supplier: "var(--dim)", watch: "var(--warn)", "on stop": "var(--bad)" };
+const TONE: Record<string, Tone> = { staff: "accent", patient: "ok", external: "neutral", watch: "warn", "on stop": "bad" };
+const TINT: Record<string, string> = { staff: "var(--accent)", patient: "var(--ok)", external: "var(--dim)", customer: "var(--ink)", supplier: "var(--dim)", watch: "var(--warn)", "on stop": "var(--bad)" };
 const ATTENTION = ["on stop", "watch"];
 const NO_EDITS: Edits = { archived: {}, tags: {} };
 

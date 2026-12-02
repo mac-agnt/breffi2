@@ -1,4 +1,4 @@
-/* Demo data and pure helpers for the Pulse prototype (Kilbride Group). */
+/* Demo data and pure helpers for Dental Practice OS. Every record here is synthetic. */
 
 const INK="var(--ink)", BODY="var(--body)", DIM="var(--dim)", FAINT="var(--faint)";
 const LIME="var(--accent)", GREEN="var(--ok)", AMBER="var(--warn)", RED="var(--bad)", NEUTRAL="var(--neutral)";
@@ -38,113 +38,117 @@ const ICONS = {
 
 /* Ontology stays first and is never removed (PulseLogic enforces this too). */
 const REC_SECTIONS = [
-  {id:"ontology", label:"Ontology", blurb:"How every record connects: entities, predicates and the paths between them."},
-  {id:"files", label:"Files", blurb:"Documents, contracts and certificates — indexed where Helios can read them."},
-  {id:"contacts", label:"Contacts", blurb:"Every person the business deals with, staff and external."},
+  {id:"ontology", label:"Ontology", blurb:"How every practice record connects: patients, appointments, payments, recalls and the SOP behind each visit."},
+  {id:"files", label:"Files", blurb:"SOPs, policies, close reports and forms, indexed where Helios can read them."},
+  {id:"contacts", label:"Contacts", blurb:"The practice team, synthetic patients and the suppliers the practice deals with."},
   {id:"data", label:"Data", blurb:"The tools that used to be silos, the one database they feed, and each team's tables."}
 ];
 
 const CONTACTS = [
-  ["Aoife Nolan","Accounts manager","aoife@kilbridegroup.ie","Kilbride Group","staff","var(--accent)"],
-  ["Séamus Byrne","Senior installer","seamus@kilbridegroup.ie","Kilbride Group","staff","#9fd6f0"],
-  ["Tom Walsh","Operations lead","tom@kilbridegroup.ie","Kilbride Group","staff","#e6c78a"],
-  ["Niamh Cronin","Trade counter","niamh@kilbridegroup.ie","Kilbride Group","staff","#c8b4f0"],
-  ["Dermot Casey","Buyer","dermot@caseybuilders.ie","Casey Builders","customer","#9fd6f0"],
-  ["Liam Dunne","Owner","liam@dunneandsons.ie","Dunne & Sons Ltd","on stop","#e2a08c"],
-  ["Máire Fitzgerald","Director","maire@fitzheating.ie","Fitzgerald Heating","watch","#e6c78a"],
-  ["Paul Ó Riain","Site foreman","paul@oriain.ie","Ó Riain, Glanmire","customer","#a8e0c0"],
-  ["Cathal Moore","Account manager","cathal@munsterplumbing.ie","Munster Plumbing","supplier","#c8b4f0"]
+  ["Aoife Malone","Practice manager","aoife@practice.example","Demo practice","staff","var(--accent)"],
+  ["Emma Fitzgerald","Reception","emma@practice.example","Demo practice","staff","#ffd35c"],
+  ["Dr Sinéad Kavanagh","Associate dentist","sinead@practice.example","Demo practice","staff","#a98bff"],
+  ["Orla Brennan","Dental hygienist","orla@practice.example","Demo practice","staff","#4fdaa0"],
+  ["Ciara Doyle","Dental nurse, Surgery 1","ciara@practice.example","Demo practice","staff","#ff7b8f"],
+  ["Méabh Tobin","Dental nurse, Surgery 2","meabh@practice.example","Demo practice","staff","#38cfd0"],
+  ["Brian Hegarty","External accountant","brian@hegarty.example","Hegarty & Co","external","#b5e655"],
+  ["Róisín Gallagher","New patient, waitlist","roisin.g@mail.example","Patient","patient","#9fd6f0"],
+  ["Sarah Quinn","Patient","sarah.q@mail.example","Patient","patient","#e6c78a"],
+  ["Laoise Kenny","Enquiry, whitening","laoise.k@mail.example","Patient","patient","#c8b4f0"],
+  ["Hazel Cunningham","New patient","hazel.c@mail.example","Patient","patient","#a8e0c0"],
+  ["Niall Brophy","Lab manager","niall@kestrellab.example","Kestrel Dental Lab","supplier","#e2a08c"]
 ];
 
 const FILE_TREE = [
-  {type:"folder", id:"f-org", name:"Organisations", depth:0},
-  {type:"file", id:"fl-1", name:"Casey Builders — framework 2026.pdf", depth:1, parent:"f-org", indexed:true,
-   path:"Organisations / Casey Builders", title:"Casey Builders — framework 2026",
-   facts:[["TYPE","PDF · 6 pages"],["ADDED","12 Jan 2026"],["INDEXED","All 6 pages"],["OWNER","Aoife Nolan"]],
-   body:["The framework sets the discount tiers for 2026 and the payment terms Casey Builders trade on. Tier two applies from €40k of annual spend, which they passed in August.",
-     "Pricing is fixed to the June supplier agreement, so a change on the Munster side flows through here rather than being renegotiated separately.",
-     "Termination requires sixty days' notice on either side. Nothing in the document blocks putting the account on stop for non-payment."],
-   links:[["Casey Builders","org"],["Dermot Casey","person"],["PO-4471","order"]]},
-  {type:"file", id:"fl-2", name:"Dunne & Sons — credit application.pdf", depth:1, parent:"f-org", indexed:true,
-   path:"Organisations / Dunne & Sons Ltd", title:"Dunne & Sons — credit application",
-   facts:[["TYPE","PDF · 4 pages"],["ADDED","3 Mar 2011"],["INDEXED","All 4 pages"],["OWNER","Aoife Nolan"]],
-   body:["The original 2011 application, signed by Liam Dunne, setting a €20,000 limit against thirty-day terms.",
-     "Days-to-pay ran at twelve for most of that period and moved to seventy-four after May 2026, which is what put the account on stop.",
-     "The personal guarantee in section four is still in force and has never been called on."],
-   links:[["Dunne & Sons Ltd","org"],["Liam Dunne","person"],["INV-10428","invoice"]]},
-  {type:"folder", id:"f-cert", name:"Certificates", depth:0},
-  {type:"file", id:"fl-3", name:"Séamus Byrne — gas safe 2026.pdf", depth:1, parent:"f-cert", indexed:true,
-   path:"Certificates / Installers", title:"Séamus Byrne — gas safe 2026",
-   facts:[["TYPE","PDF · 2 pages"],["EXPIRES","14 Nov 2026"],["INDEXED","Both pages"],["OWNER","Operations"]],
-   body:["Registration covers domestic boilers and commercial water heaters, valid to 14 November 2026.",
-     "The renewal reminder fires sixty days before expiry. This year's went out on Monday and the renewal is booked."],
-   links:[["Séamus Byrne","person"],["Certificate renewal reminder","workflow"]]},
-  {type:"file", id:"fl-4", name:"Public liability — 2026.pdf", depth:1, parent:"f-cert", indexed:false,
-   path:"Certificates / Insurance", title:"Public liability — 2026",
-   facts:[["TYPE","PDF · 12 pages"],["EXPIRES","1 Apr 2027"],["INDEXED","Not indexed"],["OWNER","Operations"]],
-   body:["Cover to €6.5m across all three locations. Not indexed, so Helios cannot answer questions from it yet.",
-     "Indexing it would let the site-visits module check cover before a job is booked at a new address."],
-   links:[["Head office","location"],["Ballincollig depot","location"]]},
+  {type:"folder", id:"f-sop", name:"Policies and SOPs", depth:0},
+  {type:"file", id:"fl-1", name:"SOP-003 New patient examination v1.3 (draft).pdf", depth:1, parent:"f-sop", indexed:true,
+   path:"Policies and SOPs / Procedures", title:"SOP-003 New patient examination, v1.3 draft",
+   facts:[["TYPE","PDF · 3 pages"],["ADDED","27 Nov 2026"],["INDEXED","All 3 pages"],["OWNER","Aoife Malone"]],
+   body:["v1.3 makes recall review a required step before checkout on every new patient examination.",
+     "It follows exception EXC-014: recall review was skipped on 4 of 23 new patient visits in the last 30 days, so 4 patients left with no recall date.",
+     "It waits for the owner to publish. v1.2 stays live until then."],
+   links:[["SOP-003","record"],["Aoife Malone","person"],["New patient examination","workflow"]]},
+  {type:"file", id:"fl-2", name:"Deposit policy, new patient and hygiene.pdf", depth:1, parent:"f-sop", indexed:true,
+   path:"Policies and SOPs / Booking rules", title:"Deposit policy, new patient and hygiene",
+   facts:[["TYPE","PDF · 1 page"],["APPROVED","20 Nov 2026"],["INDEXED","1 page"],["OWNER","Dr David O'Malley"]],
+   body:["A €20 deposit holds a new patient examination or a hygiene visit. It comes off the fee on the day.",
+     "A reserved slot without its deposit doesn't count as booked, and reception calls before releasing it."],
+   links:[["Booking rules","record"],["Dr David O'Malley","person"]]},
+  {type:"file", id:"fl-3", name:"Recall and contact preferences.pdf", depth:1, parent:"f-sop", indexed:true,
+   path:"Policies and SOPs / Patient contact", title:"Recall and contact preferences",
+   facts:[["TYPE","PDF · 2 pages"],["ADDED","4 Sep 2026"],["INDEXED","Both pages"],["OWNER","Aoife Malone"]],
+   body:["Recalls follow the care-message preference on file. Marketing preferences are never used for recalls.",
+     "Under-16s need a guardian contact before any message. Patients who prefer letters get one printed and posted by reception."],
+   links:[["Recall & Retention","workflow"],["Aoife Malone","person"]]},
   {type:"folder", id:"f-fin", name:"Finance", depth:0},
-  {type:"file", id:"fl-5", name:"INV-10428.pdf", depth:1, parent:"f-fin", indexed:true,
-   path:"Finance / Invoices", title:"INV-10428",
-   facts:[["TYPE","PDF · 1 page"],["VALUE","€28,410"],["AGE","74 days"],["OWNER","Aoife Nolan"]],
-   body:["The oldest unpaid invoice on the ledger and the reason Dunne & Sons is on stop.",
-     "Two reminders have gone out. The third is drafted and waiting on the finance manager inside the chase workflow."],
-   links:[["Dunne & Sons Ltd","org"],["Chase unpaid invoices","workflow"]]},
-  {type:"file", id:"fl-6", name:"Month-end close — August.xlsx", depth:1, parent:"f-fin", indexed:false,
-   path:"Finance / Close", title:"Month-end close — August",
-   facts:[["TYPE","XLSX · 9 sheets"],["ADDED","1 Sep 2026"],["INDEXED","Not indexed"],["OWNER","Aoife Nolan"]],
-   body:["The working file behind the August close. Cash collected came in at €368k against €358k in July.",
-     "Spreadsheets are stored but not indexed by default — the numbers Helios quotes come from the ledger, not from here."],
-   links:[["Finance","area"],["Month-end close","workflow"]]}
+  {type:"file", id:"fl-4", name:"Daily close, Fri 27 Nov.pdf", depth:1, parent:"f-fin", indexed:true,
+   path:"Finance / Daily close", title:"Daily close, Friday 27 November",
+   facts:[["TYPE","PDF · 2 pages"],["ADDED","27 Nov 2026"],["INDEXED","Both pages"],["OWNER","Aoife Malone"]],
+   body:["Cutoff 18:00. Card €700, cash €150, payment links €550 and finance €450: €1,850 taken.",
+     "The ledger shows €1,800, so the day is €50 out, all of it cash.",
+     "Receipt CASH-050 (€50, Sarah Quinn, 16:20) was scanned at 18:02 and is not yet posted."],
+   links:[["Sarah Quinn","person"],["CASH-050","invoice"],["Finance & Close","workflow"]]},
+  {type:"file", id:"fl-5", name:"CASH-050 paper receipt.pdf", depth:1, parent:"f-fin", indexed:true,
+   path:"Finance / Receipts", title:"CASH-050, paper receipt",
+   facts:[["TYPE","PDF · 1 page"],["VALUE","€50"],["SCANNED","27 Nov, 18:02"],["OWNER","Aoife Malone"]],
+   body:["Cash receipt for €50 from Sarah Quinn at 16:20 on Friday 27 November, against INV-4791.",
+     "The matching payment PAY-2712 is in Pulse but not posted to the ledger. Posting it once closes Friday."],
+   links:[["Sarah Quinn","person"],["INV-4791","invoice"]]},
+  {type:"folder", id:"f-forms", name:"Patient forms", depth:0},
+  {type:"file", id:"fl-6", name:"Medical history form, blank.pdf", depth:1, parent:"f-forms", indexed:false,
+   path:"Patient forms / Templates", title:"Medical history form, blank",
+   facts:[["TYPE","PDF · 2 pages"],["ADDED","2 Feb 2026"],["INDEXED","Not indexed"],["OWNER","Reception"]],
+   body:["The blank form new patients complete before their first examination.",
+     "Completed forms are clinical records and are not stored in this demo."],
+   links:[["New patient examination","workflow"]]}
 ];
 
 const ONTO_NODES = [
-  ["Organisation","entity",500,300,1,"Customers and suppliers. Balances arrive from the ledger through the record spine."],
-  ["Person","entity",300,190,1,"One entity for staff and external contacts, scoped by role rather than split in two."],
-  ["Location","entity",700,190,1,"Multi-branch as a business concept: locations plus the location permission scope."],
-  ["Team","entity",250,430,1,"Teams are records, so the team scope on a grant resolves against them."],
-  ["Task","entity",690,430,1,"Work, whatever it is attached to. Queues are one permission-filtered query."],
-  ["Approval","entity",850,320,0,"A request and its steps. Each decision is written as the person who made it."],
-  ["Invoice","ledger",390,95,0,"Read through the spine — the wholesale ledger stays the source of truth."],
-  ["Order","ledger",620,95,0,"Purchase and sales orders, linked to the organisation that raised them."],
-  ["Visit","module",860,470,0,"Contributed by site-visits, with its own table, predicate and tools."],
-  ["File","entity",140,300,0,"Documents against any record. Indexed pages are what Helios can read."],
-  ["works at","predicate",395,240,0,"Person → Organisation."],
-  ["located at","predicate",605,240,0,"Organisation → Location."],
-  ["member of","predicate",360,370,0,"Person → Team."],
-  ["relates to","predicate",600,370,0,"Task → anything."],
-  ["attached to","predicate",140,372,0,"File → anything."]
+  ["Patient","entity",500,300,1,"One record per patient. Synthetic in this demo; the practice system would be the source of truth."],
+  ["Appointment","entity",300,190,1,"A time, a surgery, a clinician and a type: reserved, confirmed, checked in, complete or checked out."],
+  ["Staff","entity",700,190,1,"Dentists, hygienist, nurses, reception and the practice manager, with what each may book."],
+  ["Enquiry","entity",250,430,1,"Phone, web or walk-in. Becomes a booking, a waitlist entry or a handoff to staff."],
+  ["Recall","entity",690,430,1,"When the patient is due back, set by the clinician, and the reminder drafted against their preference."],
+  ["Treatment plan","entity",140,300,0,"Proposed treatment, its value and the patient's decision."],
+  ["Surgery","entity",190,95,0,"A room with its kit. Booking rules check the surgery can take the appointment type."],
+  ["Deposit","ledger",110,195,0,"€20 that holds a reserved new patient or hygiene slot until it is paid."],
+  ["Invoice","ledger",390,95,0,"Completion lines priced from the fee list, with the balance the patient owes."],
+  ["Payment","ledger",620,95,0,"Card, cash, payment link or finance, posted to the ledger and checked at the daily close."],
+  ["Visit","module",860,320,0,"What happened in the chair: the SOP checklist and the completion lines that become the invoice."],
+  ["SOP","module",860,470,0,"The versioned checklist each visit type runs from. A new version needs the owner's approval."],
+  ["books","predicate",400,245,0,"Patient → Appointment."],
+  ["treats","predicate",500,190,0,"Staff → Appointment."],
+  ["becomes","predicate",375,365,0,"Enquiry → Patient."],
+  ["due for","predicate",595,365,0,"Patient → Recall."],
+  ["paid by","predicate",505,95,0,"Invoice → Payment."]
 ];
 
 const ONTO_EDGES = [
-  [500,300,300,190],[500,300,700,190],[500,300,250,430],[500,300,690,430],
-  [500,300,850,320],[500,300,390,95],[500,300,620,95],[500,300,140,300],
-  [300,190,250,430],[700,190,860,470],[690,430,850,320],[690,430,860,470],
-  [300,190,140,300],[390,95,620,95]
+  [500,300,300,190],[500,300,250,430],[500,300,690,430],[500,300,390,95],
+  [500,300,140,300],[500,300,860,320],[300,190,700,190],[300,190,190,95],
+  [300,190,110,195],[700,190,860,320],[860,320,860,470],[390,95,620,95]
 ];
 
 const REC_TEMPLATES = [
-  ["Field sheet","Records","Labelled fields in a grid — the default for a person, organisation or location.",
+  ["Field sheet","Records","Labelled fields in a grid. The default for a patient, a supplier or a surgery.",
    "M5 5.5h14v13H5v-13Z M5 10h14 M12 10v8.5","grid"],
   ["Contact card","Records","A portrait, key fields and every linked record in one compact panel.",
    "M12 11.5a3.4 3.4 0 1 0 0-6.8 3.4 3.4 0 0 0 0 6.8Z M5.5 19c.8-3 3.3-4.7 6.5-4.7s5.7 1.7 6.5 4.7","card"],
   ["Directory","Records","A sortable table of many records at once, built for lists.",
    "M4.5 6.5h15 M4.5 12h15 M4.5 17.5h15 M4.5 6.5h.01 M4.5 12h.01 M4.5 17.5h.01","rows"],
-  ["Timeline","Case work","Ordered events with who did what and when. Good for a case or a claim.",
+  ["Timeline","Case work","Ordered events with who did what and when. Good for a complaint or a treatment plan.",
    "M12 3.5v17 M12 7.5h6 M12 13h-6 M12 18h6","timeline"],
-  ["Kanban board","Case work","Cards in columns by status. For anything that moves through stages.",
+  ["Kanban board","Case work","Cards in columns by status. For anything that moves through stages, like lab work.",
    "M5 5h4.5v14H5V5Z M9.75 5h4.5v9h-4.5V5Z M14.5 5H19v6h-4.5V5Z","kanban"],
   ["Checklist","Case work","Ticked steps in order, with an owner and a due date on each.",
    "M5 6.5h2l1.4 1.4L11 5.5 M5 12.5h2l1.4 1.4 2.6-2.4 M5 18.5h2l1.4 1.4 2.6-2.4 M15 6.5h4 M15 12.5h4 M15 18.5h4","checklist"],
   ["Ledger","Finance","Rows and running totals. For anything with amounts and dates.",
    "M4 6h16 M4 12h16 M4 18h16 M9 3.5v17","ledger"],
-  ["Invoice","Finance","Line items, totals and a status — built to be sent, not just stored.",
+  ["Invoice","Finance","Line items, totals and a status. Built to be sent, not just stored.",
    "M7 3.5h10v17H7v-17Z M9.5 8h5 M9.5 11.5h5 M9.5 15h3","invoice"],
   ["Document","Notes","Long-form text with linked records pulled out down the side.",
    "M7 3.5h7l5 5v12H7v-17Z M14 3.7v5h5 M10 13h6 M10 16.5h4","document"],
-  ["Gallery","Notes","A wall of images and files with a caption on each — for a site or a job.",
+  ["Gallery","Notes","A wall of images and files with a caption on each, for a surgery or a piece of kit.",
    "M4.5 6h6v6h-6V6Z M13.5 6h6v6h-6V6Z M4.5 14h6v4h-6v-4Z M13.5 14h6v4h-6v-4Z","gallery"],
   ["Map & locations","Ops","A pinboard of places, with the record's fields beside each pin.",
    "M12 21s6.5-5.6 6.5-11a6.5 6.5 0 1 0-13 0C5.5 15.4 12 21 12 21Z M12 12.8a2.6 2.6 0 1 0 0-5.2 2.6 2.6 0 0 0 0 5.2Z","map"],
@@ -156,12 +160,13 @@ const REC_TEMPLATE_CATS = ["All","Records","Case work","Finance","Notes","Ops"];
 /* ---- admin hub ---- */
 /* ---- admin hub: 13 settings areas in five groups ---- */
 const PEOPLE = [
-  ["Aoife Nolan","Accounts manager","aoife@kilbridegroup.ie","Head office","active","Admin","2 min ago"],
-  ["Séamus Byrne","Senior installer","seamus@kilbridegroup.ie","Ballincollig","active","Standard","1 h ago"],
-  ["Tom Walsh","Operations lead","tom@kilbridegroup.ie","Head office","active","Manager","34 min ago"],
-  ["Niamh Cronin","Trade counter","niamh@kilbridegroup.ie","Ballincollig","active","Standard","3 h ago"],
-  ["Dermot Casey","Buyer · Casey Builders","dermot@caseybuilders.ie","—","external","External","2 days ago"],
-  ["Liam Dunne","Owner · Dunne & Sons","liam@dunneandsons.ie","—","inactive","External","19 days ago"]
+  ["Aoife Malone","Practice manager","aoife@practice.example","The practice","active","Admin","2 min ago"],
+  ["Emma Fitzgerald","Reception","emma@practice.example","The practice","active","Standard","1 min ago"],
+  ["Dr Sinéad Kavanagh","Associate dentist","sinead@practice.example","The practice","active","Manager","12 min ago"],
+  ["Orla Brennan","Dental hygienist","orla@practice.example","The practice","active","Standard","31 min ago"],
+  ["Ciara Doyle","Dental nurse","ciara@practice.example","The practice","active","Standard","9 min ago"],
+  ["Méabh Tobin","Dental nurse","meabh@practice.example","The practice","active","Standard","22 min ago"],
+  ["Brian Hegarty","Accountant · Hegarty & Co","brian@hegarty.example","Remote","external","External","3 days ago"]
 ];
 const ROLE_LEVELS = ["Admin","Manager","Standard","External"];
 const PERM_KEYS = [["view","View records"],["edit","Edit records"],["approve","Approve payments"]];
@@ -179,27 +184,27 @@ const ROLE_SCOPES = ["All records","Their location","Assigned only"];
 const DEFAULT_PERMS = {Admin:{view:true,edit:true,approve:true}, Manager:{view:true,edit:true,approve:true},
   Standard:{view:true,edit:true,approve:false}, External:{view:true,edit:false,approve:false}};
 const INTEGRATIONS = [
-  {name:"Gmail", blurb:"Mail in and out of Pulse — threads attach to the record they mention, and drafts wait for your yes.", tint:"#ea4335", status:"connected", statusKind:"ok",
-   glyph:"M4 7.2 12 13 20 7.2 M4 7.2v10.6h16V7.2 M4 7.2 8.5 4h7L20 7.2",
-   lastSync:"2 min ago", usage:"340 emails/day", auth:"OAuth 2.0", scopes:["Read","Send"]},
-  {name:"Xero", blurb:"Invoices, payments and credit notes sync both ways, so the ledger and the record spine never drift.", tint:"#13b5ea", status:"connected", statusKind:"ok",
-   glyph:"M4.5 12a7.5 7.5 0 0 1 12.8-5.3 M19.5 12a7.5 7.5 0 0 1-12.8 5.3 M17.3 4v3.3h-3.3 M6.7 20v-3.3H10",
-   lastSync:"4 min ago", usage:"148 invoices posted today", auth:"OAuth 2.0", scopes:["Read","Write"]},
-  {name:"Sage", blurb:"Nightly read of the chart of accounts and balances, mapped onto Pulse organisations.", tint:"#00d639", status:"read only", statusKind:"warn",
+  {name:"Coincidental", blurb:"The practice management system: patients, appointments and charts. Pulse would read it once access is agreed. Until then this demo runs on synthetic records.", tint:"#38cfd0", status:"access to verify", statusKind:"off",
    glyph:"M4 8 12 4.5 20 8 12 11.5 4 8Z M4 13 12 16.5 20 13 M4 18 12 21.5 20 18",
-   lastSync:"14 min ago", usage:"9 accounts synced nightly", auth:"API key", scopes:["Read"]},
-  {name:"HubSpot", blurb:"Contacts, companies and deals stay matched to Pulse records without a second address book.", tint:"#ff7a59", status:"connected", statusKind:"ok",
+   lastSync:"Not connected", usage:"Synthetic records in the demo", auth:"To agree with the vendor", scopes:[]},
+  {name:"Gmail", blurb:"The practice inbox. Enquiries and lab emails attach to the patient or supplier they mention. Simulated in this demo.", tint:"#ea4335", status:"simulated", statusKind:"ok",
+   glyph:"M4 7.2 12 13 20 7.2 M4 7.2v10.6h16V7.2 M4 7.2 8.5 4h7L20 7.2",
+   lastSync:"Demo data", usage:"12 enquiries this week", auth:"OAuth 2.0", scopes:["Read","Draft"]},
+  {name:"Stripe", blurb:"Deposit and payment links. A paid link marks the deposit paid and the slot booked. Simulated: no money moves.", tint:"#635bff", status:"simulated", statusKind:"ok",
+   glyph:"M4.5 12a7.5 7.5 0 0 1 12.8-5.3 M19.5 12a7.5 7.5 0 0 1-12.8 5.3 M17.3 4v3.3h-3.3 M6.7 20v-3.3H10",
+   lastSync:"Demo data", usage:"3 deposit links open", auth:"API key", scopes:["Read","Create links"]},
+  {name:"Xero", blurb:"The ledger behind the daily close. Posted payments land here and the close checks them. Simulated in this demo.", tint:"#13b5ea", status:"simulated", statusKind:"ok",
    glyph:"M12 9.6a2.4 2.4 0 1 0 0 4.8 2.4 2.4 0 0 0 0-4.8Z M12 4v3.4 M12 16.6V20 M4 12h3.4 M16.6 12H20 M6.5 6.5l2.4 2.4 M15.1 15.1l2.4 2.4 M17.5 6.5l-2.4 2.4 M8.9 15.1l-2.4 2.4",
-   lastSync:"6 min ago", usage:"1.1k contacts synced", auth:"OAuth 2.0", scopes:["Read","Write"]},
-  {name:"WhatsApp Business", blurb:"Send updates and chase messages from the record, logged against it as they go.", tint:"#25d366", status:"write only", statusKind:"warn",
+   lastSync:"Demo data", usage:"Friday's close", auth:"OAuth 2.0", scopes:["Read","Write"]},
+  {name:"WhatsApp Business", blurb:"Recall and appointment reminders, drafted by agents and sent only after a yes. Simulated: nothing leaves the demo.", tint:"#25d366", status:"simulated", statusKind:"ok",
    glyph:"M4 19.5 5.3 15A7.7 7.7 0 1 1 8.6 18.2L4 19.5Z M8.6 10.3c0 3 2.4 5.4 5.4 5.4",
-   lastSync:"11 min ago", usage:"62 messages/day", auth:"API key", scopes:["Send"]},
-  {name:"Resend", blurb:"Transactional email for everything Pulse generates — reminders, briefings and receipts.", tint:"var(--accent)", status:"write only", statusKind:"warn",
+   lastSync:"Demo data", usage:"8 recall drafts waiting", auth:"API key", scopes:["Send"]},
+  {name:"Google Business Profile", blurb:"Where most new patients find the practice. Enquiries and review requests tie back to the patient. Simulated.", tint:"#4285f4", status:"simulated", statusKind:"ok",
    glyph:"M3.5 12 20.5 4 16 20l-3.4-6.6L3.5 12Z",
-   lastSync:"38 min ago", usage:"210 emails/day", auth:"API key", scopes:["Send"]},
+   lastSync:"Demo data", usage:"14 of 34 enquiries", auth:"OAuth 2.0", scopes:["Read"]},
   {name:"Composio", blurb:"One connector for the long tail of tools, so a new system does not need a new build.", tint:DIM, status:"not connected", statusKind:"off",
    glyph:"M9 3v5 M15 3v5 M6 8h12v3.5a6 6 0 0 1-12 0V8Z M12 17.5V21",
-   lastSync:"—", usage:"—", auth:"—", scopes:[]}
+   lastSync:"Not connected", usage:"None", auth:"None", scopes:[]}
 ];
 
 /* Background catalogue. Each entry is pure CSS so a tile is the real thing at
@@ -285,121 +290,119 @@ const ADMIN_ICONS = {
 const ADMIN_CARDS = [
   {id:"people", group:"ORGANISATION", title:"People & access", icon:"people", tint:"#6ad0f0",
    blurb:"Invite, suspend and offboard the people who use Pulse.",
-   tags:["48 people","6 teams","3 locations"], badge:"3 waiting", badgeKind:"warn",
-   footer:"Last login checked 4 minutes ago", action:"Review 3 invites",
+   tags:["8 people","4 teams","1 location"], badge:"1 waiting", badgeKind:"warn",
+   footer:"Last login checked 4 minutes ago", action:"Review 1 invite",
    listLabel:"WHAT YOU CONTROL HERE",
-   rows:[["Add, invite or remove employees","",""],["Create teams and departments","6 teams"],["Assign managers","4 reporting lines"],
-     ["Set locations","Head office · Ballincollig · Mallow"],["Suspend accounts","2 suspended"],["View last login","48 people tracked"]]},
+   rows:[["Add, invite or remove staff","",""],["Create teams","4 teams"],["Assign managers","2 reporting lines"],
+     ["Set locations","The practice"],["Suspend accounts","none suspended"],["View last login","8 people tracked"]]},
   {id:"teams", group:"ORGANISATION", title:"Roles & permissions", icon:"shield", tint:"var(--accent)",
-   blurb:"Permission templates, and exactly what each person can reach.",
-   tags:["4 roles","64 permissions","3 scopes"],
+   blurb:"Role templates, and what each person can reach.",
+   tags:["5 roles","Preview only","2 scopes"],
    heroLabel:"THE QUESTION THIS ANSWERS", heroAction:"Show me what someone can access",
-   heroText:"Pick a person and see every record, action and export they can reach — resolved through their grants, not guessed from the menus.",
-   footer:"Preview Pulse as another user", action:"Open preview",
+   heroText:"Pick a person and see every record and action their role reaches. In this demo it is a preview, not access control.",
+   footer:"Preview Pulse as another role", action:"Open preview",
    listLabel:"WHAT YOU CONTROL HERE",
-   rows:[["Create permission templates","4 in use"],["View, edit, export and delete access","per permission"],
-     ["Restrict by team, location or record owner","3 scopes"],["Set approval limits","€10,000 threshold"],["Preview Pulse as another user",""]]},
-  {id:"structure", group:"ORGANISATION", title:"Company structure", icon:"structure", tint:"#f0c04b",
+   rows:[["Create permission templates","5 in use"],["View, edit, export and delete access","per permission"],
+     ["Restrict by team or record owner","2 scopes"],["Set approval limits","Owner approves SOPs, recalls and closes"],["Preview Pulse as another user",""]]},
+  {id:"structure", group:"ORGANISATION", title:"Practice structure", icon:"structure", tint:"#f0c04b",
    blurb:"Who reports to whom, where they work and when.",
-   tags:["3 locations","Europe/Dublin","EUR"],
+   tags:["1 location","2 surgeries","EUR"],
    listLabel:"WHAT YOU CONTROL HERE",
-   rows:[["Company details","Kilbride Group"],["Departments","5"],["Teams","6"],["Locations","3"],
-     ["Reporting lines","4"],["Working hours","08:00–17:30, Mon–Fri"],["Holidays","Irish public holidays"],
+   rows:[["Company details","Demo practice"],["Departments","3"],["Teams","4"],["Locations","1"],
+     ["Reporting lines","2"],["Working hours","08:30 to 17:30, Mon to Fri"],["Holidays","Irish public holidays"],
      ["Default currency and timezone","EUR · Europe/Dublin"]]},
 
   {id:"agents", group:"CONTROL", title:"Agents & AI controls", icon:"agent", tint:"var(--accent)",
    blurb:"What agents may read, what they may do, and where they must stop.",
-   tags:["7 agents","318 actions today","€0.62 spent"],
+   tags:["4 agents","212 actions today","€0.31 spent"],
    heroLabel:"GLOBAL CONTROL", heroAction:"Pause every agent",
    heroText:"One switch stops every agent immediately. Anything mid-run finishes its current step and then holds.",
-   footer:"Write and external tools always need a yes", action:"Review limits",
+   footer:"Anything that writes or sends always needs a yes", action:"Review limits",
    listLabel:"WHAT YOU CONTROL HERE",
-   rows:[["Create approved agent roles","7 approved"],["Control which data agents can read","by permission"],
+   rows:[["Create approved agent roles","4 approved"],["Control which data agents can read","by permission"],
      ["Control which actions agents can take","read · write · external"],["Set approval requirements","all write tools", true],
+     ["Clinical decisions","always a clinician"],
      ["Set spending and usage limits","€40/month cap"],["Manage agent memory and retention","90 days"]]},
   {id:"wf", group:"CONTROL", title:"Workflow controls", icon:"flow", tint:"#9d8cf5",
    blurb:"The guardrails for anything that runs on its own.",
-   tags:["Managers only","2 approval rules","Retry twice"],
+   tags:["Owner and manager","4 approval gates","Retry twice"],
    footer:"Recurring runs live in Work, on the Calendar", action:"Open Work",
    listLabel:"WHAT YOU CONTROL HERE",
-   rows:[["Who can create workflows","Managers only"],["Maximum autonomy","proposes, never sends", true],
-     ["Approval rules","2 configured"],["Failure handling","retry twice, then notify"],
+   rows:[["Who can create workflows","Owner and practice manager"],["Maximum autonomy","proposes, never sends", true],
+     ["Approval rules","4 configured"],["Failure handling","retry twice, then notify"],
      ["Usage limits","500 runs/day"],["Global pause","all workflows", true],["Default notification settings","inbox only"]]},
   {id:"notif", group:"CONTROL", title:"Notifications", icon:"bell", tint:"#f0994b",
    blurb:"Which events reach people, on which channel, and when not to.",
-   tags:["Inbox","WhatsApp","Quiet 19:00–07:00"],
+   tags:["Inbox","WhatsApp","Quiet 19:00 to 07:00"],
    listLabel:"WHAT YOU CONTROL HERE",
-   rows:[["Which events trigger notifications","14 of 21 events"],["Email","", true],["WhatsApp","", true],
+   rows:[["Which events trigger notifications","12 of 19 events"],["Email","", true],["WhatsApp","", true],
      ["Mobile push","", false],["In-app","", true],["Escalation rules","after 4 hours unread"],
-     ["Quiet hours","19:00–07:00"],["Daily and weekly summaries","07:00 daily"]]},
+     ["Quiet hours","19:00 to 07:00"],["Daily and weekly summaries","07:00 daily"]]},
 
   {id:"integrations", group:"SYSTEMS", title:"Integrations", icon:"plug", tint:"#6ad0f0",
-   blurb:"Email, accounting, CRM and messaging — and which way data flows.",
-   tags:["6 connected","1 available","All live"],
-   footer:"Every connection synced in the last hour", action:"Open integrations",
+   blurb:"Practice system, payments, accounts and messaging, and which way data flows. Simulated in this demo.",
+   tags:["5 simulated","1 to verify","Nothing live"],
+   footer:"Coincidental access is still to verify", action:"Open integrations",
    listLabel:"CONNECTIONS",
-   rows:[["Gmail","read and write"],["Xero","read and write"],["Sage","read only"],["HubSpot","read and write"],
-     ["WhatsApp Business","write only"],["Resend","write only"],["Composio","not connected"]]},
+   rows:[["Coincidental","access to verify"],["Gmail","simulated"],["Stripe","simulated"],["Xero","simulated"],
+     ["WhatsApp Business","simulated"],["Google Business Profile","simulated"],["Composio","not connected"]]},
   {id:"modules", group:"SYSTEMS", title:"Modules & configuration", icon:"modules", tint:"#f0c04b",
-   blurb:"Turn modules on, and make Pulse speak the business's own words.",
-   tags:["3 installed","1 available","2 renamed terms"],
+   blurb:"Turn modules on, and make Pulse speak the practice's own words.",
+   tags:["6 practice pages","2 renamed terms"],
    heroLabel:"TERMINOLOGY", heroAction:"Edit terminology",
-   heroText:"Organisation reads as Merchant, and Task reads as Job, everywhere in the interface — including what Helios says back to you.",
+   heroText:"Customer reads as Patient, and Job reads as Visit, everywhere in the interface, including what Helios says back to you.",
    listLabel:"WHAT YOU CONTROL HERE",
-   rows:[["Enable or disable modules","3 installed"],["Rename business terminology","2 overridden"],
-     ["Create custom fields","9 fields"],["Configure statuses","6 sets"],["Edit record types","7 types"],
-     ["Set required information","per record type"],["Manage form layouts","4 layouts"]]},
+   rows:[["Enable or disable modules","6 practice pages"],["Rename business terminology","2 overridden"],
+     ["Create custom fields","7 fields"],["Configure statuses","5 sets"],["Edit record types","12 types"],
+     ["Set required information","per record type"],["Manage form layouts","3 layouts"]]},
   {id:"health", group:"SYSTEMS", title:"Data health", icon:"health", tint:"#e2705c",
-   blurb:"What Pulse found in the data, and the fix for each.",
-   tags:["7 issue types","231 records affected"], badge:"3 fixes ready", badgeKind:"warn",
-   footer:"Last scanned 12 minutes ago", action:"Fix 3 automatically",
+   blurb:"What Pulse found in the records, and the next step for each.",
+   tags:["4 issue types","4 records affected"], badge:"4 to review", badgeKind:"warn",
+   footer:"Last scanned 12 minutes ago", action:"Review",
    listLabel:"ISSUES FOUND",
-   trend:[312,289,274,256,248,241,231],
-   bySeverity:[["High","137",RED],["Medium","59",AMBER],["Low","35",DIM]],
-   issues:[["Duplicate records","74","high","Merge on matching name and VAT number","Fix automatically"],
-     ["Missing required fields","62","high","4 organisations have no billing email","Fix automatically"],
-     ["Lines with no account code","18","medium","Sage lines from 14 August waiting on a code","Review"],
-     ["Out-of-date information","41","medium","Not touched in over 18 months","Review"],
-     ["Accounts with no owner","1","high","Glanmire Mechanical has no account manager","Assign"],
-     ["Unmatched records","23","low","Invoices with no organisation attached","Review"],
-     ["Records needing review","12","low","Flagged by an agent as inconsistent","Review"]],
+   trend:[9,8,8,7,6,5,4],
+   bySeverity:[["High","1",RED],["Medium","2",AMBER],["Low","1",DIM]],
+   issues:[["Possible duplicate patient","1","high","PT-1036 may match another record in the practice system","Review"],
+     ["No contact preference","1","medium","One recall held until a preference is recorded","Review"],
+     ["Guardian contact missing","1","medium","One under-16 recall held","Review"],
+     ["Receipt not posted","1","low","CASH-050 waits on the owner","Review"]],
    rows:[]},
 
   {id:"security", group:"GOVERNANCE", title:"Security", icon:"lock", tint:"#8fa6ff",
-   blurb:"Sign-in, sessions, devices and the keys that reach the API.",
-   tags:["SSO on","2FA enforced","3 API keys"], badge:"2 advisories", badgeKind:"warn",
-   footer:"2 security recommendations open", action:"Review",
+   blurb:"Sign-in, sessions and devices. Shown for the demo, not a statement about production security.",
+   tags:["Demo settings","Not a security claim"],
+   footer:"Illustrative settings only", action:"Review",
    listLabel:"WHAT YOU CONTROL HERE",
-   rows:[["Single sign-on","Google Workspace", true],["Two-factor authentication","enforced", true],
-     ["Login policies","30-day session"],["Active sessions","51"],["Approved devices","44"],
-     ["IP restrictions","off", false],["Security alerts","on", true],["API keys","3 active"],
-     ["Data retention rules","7 years"]]},
+   rows:[["Single sign-on","Google Workspace", true],["Two-factor authentication","required", true],
+     ["Login policies","8-hour session"],["Active sessions","9"],["Approved devices","11"],
+     ["IP restrictions","off", false],["Security alerts","on", true],["API keys","none in the demo"],
+     ["Data retention rules","set by the practice"]]},
   {id:"audit", group:"GOVERNANCE", title:"Audit log", icon:"audit", tint:"#9d8cf5",
-   blurb:"A locked history of who changed what. Searchable, exportable, never editable.",
-   tags:["Append-only","7-year retention"],
-   footer:"Nobody can edit or delete entries", action:"Export",
+   blurb:"A history of who changed what. Searchable and exportable.",
+   tags:["Append-only","This session only"],
+   footer:"The demo keeps the log for this session", action:"Export",
    listLabel:"WHAT IS RECORDED",
-   rows:[["Permission changes","41 this month"],["Employee access","118"],["Data exports","9"],
-     ["Integration changes","6"],["Agent actions","2,140"],["Deleted records","3"],["Admin changes","27"]]},
+   rows:[["Permission changes","3 this month"],["Staff access","8"],["Data exports","1"],
+     ["Integration changes","0"],["Agent actions","212"],["Deleted records","0"],["Admin changes","5"]]},
   {id:"datamgmt", group:"GOVERNANCE", title:"Data management", icon:"data", tint:"#5fe0a8",
-   blurb:"Import, export, restore and — carefully — delete.",
-   tags:["Backup 02:00","30-day restore"],
-   footer:"Last backup completed 02:00 today", action:"Run backup",
+   blurb:"Import, export, restore and, carefully, delete.",
+   tags:["Synthetic data","Resets on reload"],
+   footer:"Demo data resets when the page reloads", action:"Export",
    listLabel:"WHAT YOU CONTROL HERE",
-   rows:[["Import data","CSV, Sage, HubSpot"],["Export data","full or per module"],["Backup status","healthy · 02:00 daily"],
-     ["Restore previous versions","30 days available"],["Merge records","74 candidates"],
-     ["Data retention","7 years"],["Delete company data","requires two admins"]]},
+   rows:[["Import data","CSV, Coincidental once verified"],["Export data","full or per module"],["Backup status","not used in the demo"],
+     ["Restore previous versions","reload resets the demo"],["Merge records","1 candidate"],
+     ["Data retention","set by the practice"],["Delete company data","requires two admins"]]},
 
   {id:"brand", group:"EXPERIENCE", title:"Branding", icon:"brand", tint:"var(--accent)",
    blurb:"Logo, accent colour, templates and how agents appear.",
-   tags:["Lime accent","2 templates"],
+   tags:["Harbour accent","2 templates"],
    listLabel:"WHAT YOU CONTROL HERE",
-   rows:[["Company logo","kilbride-mark.svg"],["Pulse accent colour","oklch(0.86 0.19 118)"],
-     ["Email templates","3"],["Document templates","2"],["Agent appearance","12 faces · 6 shells"],
-     ["Customer-facing portal branding","on", true]]},
+   rows:[["Company logo","practice-mark.svg"],["Pulse accent colour","oklch(0.86 0.19 118)"],
+     ["Email templates","3"],["Document templates","2"],["Agent appearance","4 faces"],
+     ["Patient booking page branding","on", true]]},
   {id:"appearance", group:"EXPERIENCE", title:"Appearance & themes", icon:"brand", tint:"#6ad0f0",
    blurb:"Pick a light or dark theme for how Pulse looks to you.",
-   tags:["8 themes","4 dark","4 light"],
+   tags:["13 themes","9 dark","4 light"],
    listLabel:"THEMES", rows:[]}
 ];
 
@@ -407,23 +410,23 @@ const ADMIN_CARDS = [
    A list = pick one from a menu (include the row's current value). "text" = type it in.
    A row with no entry here is shown as a fact and can't be edited. Re-skin with the rows. */
 const ADMIN_CHOICES = {
-  "Set approval limits": ["€5,000 threshold", "€10,000 threshold", "€25,000 threshold", "€50,000 threshold"],
+  "Set approval limits": ["Owner approves SOPs, recalls and closes", "Practice manager approves recalls", "Owner approves everything"],
   "Company details": "text",
   "Working hours": "text",
-  "Holidays": ["Irish public holidays", "UK bank holidays", "No holidays set"],
-  "Default currency and timezone": ["EUR · Europe/Dublin", "GBP · Europe/London", "USD · America/New_York"],
+  "Holidays": ["Irish public holidays", "Irish public holidays and Christmas week", "No holidays set"],
+  "Default currency and timezone": ["EUR · Europe/Dublin", "GBP · Europe/London"],
   "Set spending and usage limits": ["€20/month cap", "€40/month cap", "€100/month cap", "No cap"],
   "Manage agent memory and retention": ["30 days", "90 days", "1 year", "Until deleted"],
-  "Who can create workflows": ["Admins only", "Managers only", "Everyone"],
+  "Who can create workflows": ["Owner only", "Owner and practice manager", "Everyone"],
   "Failure handling": ["retry once, then notify", "retry twice, then notify", "notify at once"],
   "Usage limits": ["100 runs/day", "500 runs/day", "2,000 runs/day"],
   "Default notification settings": ["inbox only", "inbox and email", "inbox and WhatsApp"],
   "Escalation rules": ["after 1 hour unread", "after 4 hours unread", "after 1 day unread", "never"],
-  "Quiet hours": ["18:00–08:00", "19:00–07:00", "22:00–06:00", "off"],
-  "Daily and weekly summaries": ["07:00 daily", "08:00 daily", "Mondays 08:00", "off"],
-  "Login policies": ["8-hour session", "7-day session", "30-day session", "90-day session"],
-  "Data retention rules": ["1 year", "3 years", "7 years", "10 years"],
-  "Data retention": ["1 year", "3 years", "7 years", "10 years"],
+  "Quiet hours": ["18:00 to 08:00", "19:00 to 07:00", "22:00 to 06:00", "off"],
+  "Daily and weekly summaries": ["07:00 daily", "08:00 daily", "Mondays 07:00", "off"],
+  "Login policies": ["8-hour session", "7-day session", "30-day session"],
+  "Data retention rules": ["set by the practice", "7 years", "10 years"],
+  "Data retention": ["set by the practice", "7 years", "10 years"],
   "Export data": ["full or per module", "full only", "admins only"],
   "Pulse accent colour": "text"
 };
@@ -438,41 +441,40 @@ const ADMIN_GROUPS = [
 
 /* ---- activity feeds ---- */
 const SRC_TINT = {Gmail:"#f07a9d", Pulse:"var(--accent)", Sage:"#6ad0f0", WhatsApp:"#5fe0a8",
-  HubSpot:"#f0994b", Xero:"#8fa6ff", Agent:"var(--accent)"};
-const SRC_ABBR = {Gmail:"GM", Pulse:"PL", Sage:"SG", WhatsApp:"WA", HubSpot:"HS", Xero:"XR", Agent:"AI"};
+  HubSpot:"#f0994b", Xero:"#8fa6ff", Agent:"var(--accent)", Stripe:"#a98bff", Google:"#f0c04b", Coincidental:"#38cfd0"};
+const SRC_ABBR = {Gmail:"GM", Pulse:"PL", Sage:"SG", WhatsApp:"WA", HubSpot:"HS", Xero:"XR", Agent:"AI", Stripe:"ST", Google:"GO", Coincidental:"CO"};
 
 const DATA_EVENTS = [
-  ["New customer created","McKenna Transport was added from a web enquiry.","Web form","McKenna Transport","Pulse","completed"],
-  ["Invoice imported","INV-10512 for €3,240 arrived from Sage and matched to an open order.","Sage sync","Casey Builders","Sage","completed"],
-  ["Email received","Purchase order attached — parsed and filed against the account.","accounts@caseybuilders.ie","Casey Builders","Gmail","completed"],
-  ["File uploaded","Signed framework 2026.pdf — 6 pages indexed for Helios.","Aoife Nolan","Casey Builders","Pulse","completed"],
-  ["42 records imported","Nightly Sage sync brought in 42 invoice lines across 9 accounts.","Sage sync","9 organisations","Sage","completed"],
-  ["CRM record updated","Credit limit changed on the account after the August review.","HubSpot sync","Fitzgerald Heating","HubSpot","completed"],
-  ["Form submitted","Site survey request for a boiler replacement in Glanmire.","Web form","Ó Riain, Glanmire","Pulse","completed"],
-  ["WhatsApp message received","Photo of the meter reading filed against the visit.","Séamus Byrne","Ballincollig depot","WhatsApp","completed"],
-  ["External system synced","148 invoices posted to Xero and reconciled overnight.","Xero sync","148 invoices","Xero","completed"]
+  ["Phone enquiry logged","ENQ-064: new patient check-up. Found the practice on Google and prefers text.","Emma Fitzgerald","Róisín Gallagher","Pulse","completed"],
+  ["Web form received","ENQ-063: whitening, the price and how many visits.","Website form","Laoise Kenny","Google","completed"],
+  ["Voicemail logged","ENQ-062 mentions pain and swelling. Handed to reception and Dr Kavanagh.","Phone line","Dermot Lyons","Pulse","completed"],
+  ["Card payment posted","€60 for a routine examination, matched to INV-4801.","Card terminal","INV-4801","Stripe","completed"],
+  ["Receipt scanned","CASH-050, €50 cash, filed against the patient's invoice.","Aoife Malone","Sarah Quinn","Pulse","completed"],
+  ["Deposit link sent","€20 deposit requested for a new patient examination.","Front Desk & Booking","Hazel Cunningham","Stripe","completed"],
+  ["Patient checked in","Arrived 09:31 for a filling in Surgery 1.","Emma Fitzgerald","Surgery 1","Pulse","completed"],
+  ["Cancellation recorded","Today's 14:15 with Dr O'Malley released to the waitlist.","Reception","Kevin Lynch","Pulse","completed"],
+  ["Diary read","Today's 13 appointments across two surgeries. Synthetic in this demo.","Pulse diary","13 appointments","Pulse","completed"]
 ];
 
 const PEOPLE_EVENTS = [
-  ["Aoife approved a refund","€412 written off on INV-10233 after the parts dispute closed.","Aoife Nolan","Glanmire Mechanical","Pulse","completed"],
-  ["Tom changed a booking","Thursday's depot visit moved to 11:00 to fit the delivery window.","Tom Walsh","Ballincollig depot","Pulse","completed"],
-  ["Martin assigned a task","Lease decision handed to himself, due Thursday.","Martin Kilbride","Ballincollig depot","Pulse","completed"],
-  ["Finance uploaded a report","August month-end close workbook, nine sheets.","Aoife Nolan","Head office","Pulse","completed"],
-  ["Niamh edited customer details","Billing email corrected so reminders reach accounts.","Niamh Cronin","Dunne & Sons Ltd","Pulse","completed"],
-  ["Séamus completed a visit","Warranty callback closed — parts ordered on the spot.","Séamus Byrne","Fitzgerald Heating","Pulse","completed"],
-  ["Purchase order raised","PO-4471 for €14,280 sent up for sign-off.","Aoife Nolan","Munster Plumbing","Pulse","awaiting"],
-  ["Credit limit increase requested","€10,000 to €18,000 — waiting on the second approval.","Niamh Cronin","Casey Builders","Pulse","awaiting"]
+  ["Aoife sent SOP-003 v1.3 for approval","Recall review becomes a required step on new patient exams.","Aoife Malone","SOP-003","Pulse","awaiting"],
+  ["Emma added a patient to the waitlist","Róisín Gallagher, earliest new patient check-up after 2pm.","Emma Fitzgerald","WL-07","Pulse","completed"],
+  ["Dr Kavanagh completed a visit","Routine examination signed off at 09:29 in Surgery 1.","Dr Sinéad Kavanagh","Surgery 1","Pulse","completed"],
+  ["Ciara ticked the set-up checklist","Surgery 1 ready for the 09:30 filling.","Ciara Doyle","Surgery 1","Pulse","completed"],
+  ["Owner approved the deposit policy","€20 deposit for new patient exams and hygiene visits.","Dr David O'Malley","Booking rules","Pulse","completed"],
+  ["Méabh set up Surgery 2","Ready for the afternoon list.","Méabh Tobin","Surgery 2","Pulse","completed"],
+  ["Friday's close sent for posting","CASH-050 waits on the owner.","Aoife Malone","DC-2026-11-27","Pulse","awaiting"]
 ];
 
 const AI_EVENTS = [
-  ["Finance Agent checked 143 invoices","Three accounts over their limit and €41.2k past 60 days.","Finance Agent","3 organisations","Agent","working"],
-  ["Sales Agent qualified a new lead","McKenna Transport scored 82/100 on company size, location and enquiry detail.","Sales Agent","McKenna Transport","HubSpot","working"],
-  ["Operations Agent updated a schedule","Van 04's jobs redistributed across two installers.","Operations Agent","Ballincollig depot","Agent","working"],
-  ["Helios prepared a report","Weekly management one-pager written and filed.","Helios","Management","Agent","working"],
-  ["Agent paused for approval","Chase email to Dunne & Sons drafted — needs your yes before it sends.","Finance Agent","Dunne & Sons Ltd","Agent","awaiting"],
-  ["Reminder sent","Certificate renewal reminder went to Séamus Byrne, sixty days ahead.","Operations","Séamus Byrne","Agent","completed"],
-  ["Stock Watch raised order lines","Two lines below reorder point before Thursday's jobs.","Stock Watch","Munster Plumbing","Agent","working"],
-  ["Briefing Agent posted the morning brief","Two items needed you; the rest was noise.","Briefing Agent","Martin Kilbride","WhatsApp","completed"]
+  ["Front Desk & Booking matched the 14:15","Róisín Gallagher fits every booking rule. Waiting for reception.","Front Desk & Booking","REL-01","Agent","awaiting"],
+  ["Finance & Close linked CASH-050","The €50 receipt explains all of Friday's variance.","Finance & Close","DC-2026-11-27","Agent","awaiting"],
+  ["Recall & Retention drafted 8 reminders","6 held for a person to check. Nothing sent.","Recall & Retention","18 due recalls","Agent","awaiting"],
+  ["Practice Performance posted the brief","Four things need the owner today.","Practice Performance","Dr David O'Malley","Agent","completed"],
+  ["Front Desk & Booking drafted a reply","Whitening enquiry: consultation first. Waiting for a yes.","Front Desk & Booking","Laoise Kenny","Agent","awaiting"],
+  ["Front Desk & Booking handed off a voicemail","Swelling mentioned, so it went to Dr Kavanagh.","Front Desk & Booking","Dermot Lyons","Agent","completed"],
+  ["Practice Performance checked missed visits","7.2% against a 5% target. Confirmation calls proposed.","Practice Performance","Missed appointments","Agent","working"],
+  ["Finance & Close checked deposits","3 reserved slots waiting on €20 each.","Finance & Close","Deposits","Agent","working"]
 ];
 
 const STREAM_DEFS = [
@@ -503,7 +505,7 @@ const NAV = [
 
 /* The signed-in owner: the rail card and the top bar read this. While they are
    Away, delegate takes their approvals. */
-const OWNER = {name:"Martin Kilbride", initials:"MK", role:"Owner", org:"Kilbride Group", delegate:"Aoife Nolan"};
+const OWNER = {name:"Dr David O'Malley", initials:"DO", role:"Owner", org:"Demo practice", delegate:"Aoife Malone"};
 
 /* The top-bar island and its Today card.
    needs: what only the owner can do, most important first. key = an ITEMS key, so acting
@@ -518,39 +520,41 @@ const OWNER = {name:"Martin Kilbride", initials:"MK", role:"Owner", org:"Kilbrid
 /* `by` on a need is the AGENT_DEFS id of the agent that raised it: its face shows on the item. */
 const NOTIFY = {
   needs: [
-    {key:"po", by:"stock", subject:"PO-4471", title:"Approve PO-4471", meta:"€14,280 to Munster Plumbing, raised by Aoife Nolan",
-     tone:"accent", raised:18, due:{in:102}, dueLabel:"Sign-off",
-     act:{label:"Approve", done:"Approved"}, approval:"a1", open:{page:"Approvals", label:"Open in Approvals"}},
-    {key:"visit", by:"visits", subject:"Depot visit", title:"Assign the depot visit", meta:"Ballincollig. Séamus is the only installer free.",
-     tone:"warn", raised:124, due:{day:1, at:"09:00"}, dueLabel:"Visit",
-     act:{label:"Assign Séamus", done:"Séamus assigned"}, open:{page:"Work", extra:{workSection:"schedules"}, label:"Open calendar"}},
-    {key:"task", by:"briefing", subject:"Ballincollig lease", title:"Ballincollig lease: renew or walk", meta:"The depot brings in 38% of counter revenue",
-     tone:"warn", raised:2880, due:{day:2, at:"17:00"}, dueLabel:"Notice closes",
-     act:{label:"Prep me", ask:"Should we renew the Ballincollig lease?"}, open:{page:"Brief", label:"Open Briefing"}},
-    {key:"auto", by:"credit", subject:"Overdue reminders", title:"4 reminders need an email", meta:"6 of 10 went out. Add a billing email and the rest follow.",
-     tone:"warn", raised:138, stat:{n:"4", u:"waiting"},
-     act:{label:"Show them", ask:"Which organisations have no billing email?"}, open:{page:"Activity", label:"Open Activity"}}
+    {key:"slot", by:"booking", subject:"14:15 slot", title:"Fill today's 14:15", meta:"Surgery 2, Dr O'Malley. Róisín Gallagher fits every booking rule.",
+     tone:"accent", raised:5, due:{in:275}, dueLabel:"Slot starts",
+     act:{label:"Offer the slot", done:"Offer opened"}, open:{page:"Diary", extra:{practiceTab:"day"}, label:"Open the diary"}},
+    {key:"close", by:"finance", subject:"CASH-050", title:"Post CASH-050 to Friday", meta:"Friday is €50 out. One paper receipt explains all of it.",
+     tone:"warn", raised:150, stat:{n:"€50", u:"variance"},
+     act:{label:"Post it", done:"Posted"}, approval:"a-close", open:{page:"Finance", extra:{practiceTab:"close"}, label:"Open daily close"}},
+    {key:"sop", by:"coo", subject:"SOP-003 v1.3", title:"Publish SOP-003 v1.3", meta:"Makes recall review required on new patient exams. Drafted by Aoife.",
+     tone:"warn", raised:3930, stat:{n:"4 of 23", u:"skipped"},
+     act:{label:"Publish", done:"Published"}, approval:"a-sop", open:{page:"Clinical", extra:{practiceTab:"improvement"}, label:"Open Improvement"}},
+    {key:"recall", by:"recall", subject:"Recall reminders", title:"Approve 8 recall reminders", meta:"8 drafted, 6 held for a person to check. Nothing sends from the demo.",
+     tone:"warn", raised:155, stat:{n:"8", u:"drafted"},
+     act:{label:"Approve 8", done:"Approved"}, approval:"a-recall", open:{page:"Growth", extra:{practiceTab:"recalls"}, label:"Open Recalls"}}
   ],
   updates: [
-    {id:"u-mention", who:"Séamus Byrne", person:"seamus", text:"mentioned you on “Reassign Van 04 jobs”", ago:52,
-     open:{page:"Work", extra:{workSection:"tasks"}}},
-    {id:"u-helios", who:"Helios", text:"flagged a change in Dunne & Sons payment behaviour", ago:124,
-     ask:"What changed on Dunne & Sons?"},
-    {id:"u-brief", who:"Briefing Agent", text:"posted your morning brief. Two things need you.", at:"07:00",
+    {id:"u-waitlist", who:"Emma Fitzgerald", person:"emma", text:"logged Róisín Gallagher's enquiry and added her to the waitlist", ago:26,
+     open:{page:"FrontDesk", extra:{practiceTab:"enquiries"}}},
+    {id:"u-voicemail", who:"Front Desk & Booking", text:"handed Friday's voicemail about swelling to Dr Kavanagh", ago:145,
+     open:{page:"FrontDesk", extra:{practiceTab:"enquiries"}}},
+    {id:"u-brief", who:"Practice Performance", text:"posted your morning brief. Three things need you, and the 14:15 came free since.", at:"07:00",
      open:{page:"Brief"}}
   ],
-  arrival: {id:"u-tom", who:"Tom Walsh", person:"tom", text:"Van 04 is back on the road. Séamus has the two Douglas jobs.",
-    delay:40, open:{page:"Work", extra:{workSection:"tasks"}}}
+  arrival: {id:"u-aoife", who:"Aoife Malone", person:"aoife", text:"Read the brief. I'll ring the three deposit patients before lunch.",
+    delay:40, open:{page:"FrontDesk", extra:{practiceTab:"today"}}}
 };
 
 /* Top-bar presence: who is working today. who = a CAL_PEOPLE key (calendarData.js),
    seen = minutes since they were last active in Pulse, where = where they are today.
    Each person's next commitment comes from the calendar seed. */
 const TEAM_TODAY = [
-  {who:"aoife", role:"Accounts manager", where:"Head office", seen:2},
-  {who:"tom", role:"Operations lead", where:"On the road", seen:34},
-  {who:"seamus", role:"Senior installer", where:"Ballincollig depot", seen:61},
-  {who:"niamh", role:"Trade counter", where:"Ballincollig counter", seen:188}
+  {who:"emma", role:"Reception", where:"Front desk", seen:1},
+  {who:"aoife", role:"Practice manager", where:"Office", seen:3},
+  {who:"ciara", role:"Dental nurse", where:"Surgery 1", seen:9},
+  {who:"sinead", role:"Associate dentist", where:"Surgery 1", seen:12},
+  {who:"meabh", role:"Dental nurse", where:"Surgery 2", seen:22},
+  {who:"orla", role:"Dental hygienist", where:"Surgery 2", seen:31}
 ];
 
 /* Real places for the maps, as [lat, lng]. Re-skin per client.
@@ -558,101 +562,86 @@ const TEAM_TODAY = [
    sites: this week's jobs per location, [name, lat, lng, van]; van = a van is on its way there now. */
 const GEO = {
   places: {
-    "Head office": [51.9045, -8.3545],
-    "Ballincollig depot": [51.8880, -8.5940],
-    "Mallow yard": [52.1390, -8.6450]
+    "The practice": [53.2744, -7.4889]
   },
   sites: {
-    "Head office": [
-      ["Ó Riain, Glanmire", 51.9370, -8.3980, true],
-      ["Kelleher, Cobh", 51.8510, -8.2950],
-      ["Murphy, Douglas", 51.8770, -8.4360, true],
-      ["Casey Builders, Carrigaline", 51.8120, -8.3990],
-      ["Fitzgerald Heating, Midleton", 51.9150, -8.1760, true],
-      ["Dunne & Sons, Carrigtwohill", 51.9135, -8.2610]
-    ],
-    "Ballincollig depot": [
-      ["Walsh, Blarney", 51.9335, -8.5670, true],
-      ["Lehane, Bishopstown", 51.8830, -8.5200],
-      ["Cronin, Ovens", 51.8785, -8.6550, true],
-      ["Healy, Tower", 51.9230, -8.6050],
-      ["O'Leary, Macroom", 51.9045, -8.9570, true],
-      ["Hurley, Bandon", 51.7465, -8.7425]
-    ],
-    "Mallow yard": [
-      ["Barry, Buttevant", 52.2330, -8.6670, true],
-      ["Nagle, Doneraile", 52.2150, -8.5840],
-      ["Twomey, Kanturk", 52.1720, -8.9050, true],
-      ["Mourneabbey school", 52.0670, -8.6330],
-      ["Roche, Fermoy", 52.1380, -8.2760, true],
-      ["Sheehan, Banteer", 52.1300, -8.8950]
+    "The practice": [
+      ["Town centre", 53.2752, -7.4932],
+      ["Clara", 53.3436, -7.6131],
+      ["Kilbeggan", 53.3686, -7.5014],
+      ["Rahan", 53.2836, -7.6142],
+      ["Daingean", 53.2969, -7.2903],
+      ["Killeigh", 53.2156, -7.4503]
     ]
   }
 };
 
 /* Inbox items follow the real InboxItem shape: what happened, why it matters, what I can do. */
 const ITEMS = {
-  po:{kind:"Approval", importance:"high", icon:ICONS.approvals, age:"18m",
-    title:"Purchase order PO-4471 — €14,280",
-    why:"Raised by Aoife Nolan. €4,280 above your sign-off threshold, so it routed to you.",
-    detail:"Both lines are below reorder point and committed to Thursday's jobs. Pricing matches the June supplier agreement. Approving writes the decision as you and fires core.approval.updated.",
-    actionLabel:"Approve", secondaryLabel:"Request changes", group:"Approvals",
-    fields:[{k:"Provider",v:"core.approvals"},{k:"Requested by",v:"Aoife Nolan"},{k:"Value",v:"€14,280"},{k:"Record",v:"PO-4471"}],
-    history:[{when:"Today 08:54",text:"Aoife Nolan raised the request"},{when:"Today 08:54",text:"Routed to Martin Kilbride — over threshold"}]},
-  visit:{kind:"Task", importance:"high", icon:ICONS.visits, age:"2h",
-    title:"Site visit at Ballincollig depot is unassigned",
-    why:"Scheduled for tomorrow 09:00 with no installer against it.",
-    detail:"Contributed by the site-visits module through its own inbox provider. Core never learns what a visit is — it sorts by importance and age like everything else.",
-    actionLabel:"Assign installer", secondaryLabel:"Reschedule", group:"Work",
-    fields:[{k:"Provider",v:"site-visits.unassigned"},{k:"Entity",v:"site-visits.visit"},{k:"Scheduled",v:"Tomorrow 09:00"},{k:"Status",v:"scheduled"}],
-    history:[{when:"Yesterday 16:20",text:"Visit created by Tom Walsh"},{when:"Today 07:00",text:"Flagged unassigned by the briefing job"}]},
-  auto:{kind:"Alert", importance:"normal", icon:ICONS.autos, age:"3h",
-    title:"4 overdue reminders need a billing email",
-    why:"Six of ten reminders went out at 08:00. Four organisations have no billing email on file.",
-    detail:"Add the four emails and their reminders go on the next run. Each step is recorded in automation_run_steps with its input and output.",
-    actionLabel:"Add the emails", secondaryLabel:"Skip these four", group:"Automations",
-    fields:[{k:"Automation",v:"Overdue invoice reminder"},{k:"Run",v:"08:00"},{k:"Sent",v:"6 of 10"},{k:"Waiting on",v:"4 billing emails"}],
-    history:[{when:"Today 08:00",text:"6 reminders sent, 4 held for an email"},{when:"Yesterday 08:00",text:"Same 4 records held"}]},
-  task:{kind:"Task", importance:"normal", icon:ICONS.work, age:"Thu",
-    title:"Ballincollig lease renewal closes Thursday",
-    why:"No decision recorded against the contract and the notice period is 30 days.",
-    detail:"The lease runs to 31 October. Ballincollig carried 38% of counter revenue this year; rent is 4.1% of that.",
-    actionLabel:"Open record", secondaryLabel:"Assign", group:"Work",
-    fields:[{k:"Provider",v:"core.tasks"},{k:"Due",v:"Thu 27 Aug"},{k:"Assignee",v:"Martin Kilbride"},{k:"Priority",v:"high"}],
-    history:[{when:"18 Aug",text:"Task materialised from a recurring rule"},{when:"2 Feb",text:"Contract uploaded by Aoife Nolan"}]}
+  slot:{kind:"Task", importance:"high", icon:ICONS.work, age:"5m",
+    title:"Today's 14:15 in Surgery 2 is free",
+    why:"Kevin Lynch cancelled at 09:31. That leaves 45 minutes with Dr O'Malley.",
+    detail:"Róisín Gallagher (WL-07) asked for the earliest new patient check-up after 2pm. Front Desk & Booking checked every gap today and only this one passes all the booking rules. Offering it opens the booking with the €20 deposit request.",
+    actionLabel:"Offer the slot", secondaryLabel:"Leave it open", group:"Work",
+    fields:[{k:"Released",v:"REL-01, from APT-1127"},{k:"When",v:"Today, 14:15 to 15:00"},{k:"Clinician",v:"Dr O'Malley, Surgery 2"},{k:"Best match",v:"WL-07, Róisín Gallagher"}],
+    history:[{when:"Today 09:14",text:"Emma Fitzgerald added Róisín Gallagher to the waitlist"},{when:"Today 09:31",text:"Kevin Lynch cancelled APT-1127"},{when:"Today 09:35",text:"Front Desk & Booking proposed the offer"}]},
+  close:{kind:"Approval", importance:"high", icon:ICONS.approvals, age:"2h",
+    title:"Friday's close is €50 out",
+    why:"€1,850 taken, €1,800 in the ledger. The gap is all cash.",
+    detail:"Paper receipt CASH-050 (€50, Sarah Quinn, 16:20) was scanned at 18:02 but never entered. Posting it once closes the gap. No new charge to the patient.",
+    actionLabel:"Post CASH-050", secondaryLabel:"Open the close", group:"Approvals",
+    fields:[{k:"Close",v:"DC-2026-11-27"},{k:"Taken",v:"€1,850"},{k:"In the ledger",v:"€1,800"},{k:"Receipt",v:"CASH-050, €50"}],
+    history:[{when:"Fri 27 Nov 18:30",text:"Cutoff check: Friday is €50 out"},{when:"Today 07:10",text:"Finance & Close linked CASH-050 to the gap"}]},
+  sop:{kind:"Approval", importance:"normal", icon:ICONS.approvals, age:"Fri",
+    title:"SOP-003 v1.3 is ready to publish",
+    why:"Recall review was skipped on 4 of 23 new patient visits, so 4 patients left with no recall date.",
+    detail:"v1.3 makes recall review a required step before checkout. Aoife Malone drafted it from exception EXC-014. Publishing makes it the version every new patient exam runs from.",
+    actionLabel:"Publish v1.3", secondaryLabel:"Read the changes", group:"Approvals",
+    fields:[{k:"Procedure",v:"New patient examination"},{k:"Live version",v:"v1.2"},{k:"Change",v:"Recall review becomes required"},{k:"Drafted by",v:"Aoife Malone"}],
+    history:[{when:"Thu 26 Nov 11:24",text:"EXC-014 became task TSK-208"},{when:"Fri 27 Nov 16:10",text:"Aoife Malone sent v1.3 for approval"}]},
+  recall:{kind:"Approval", importance:"normal", icon:ICONS.autos, age:"2h",
+    title:"8 recall reminders drafted",
+    why:"18 patients are due a recall. 8 are drafted, 6 are held for a person to check and 4 more fall due this week.",
+    detail:"Each draft follows the patient's care-message preference. Held ones need a preference, a letter, a guardian contact, a duplicate check or a clinician's interval first. Approving queues the 8; nothing leaves this demo.",
+    actionLabel:"Approve 8", secondaryLabel:"Review the held 6", group:"Approvals",
+    fields:[{k:"Drafted",v:"8"},{k:"Held",v:"6"},{k:"Not yet drafted",v:"4"},{k:"Channel",v:"7 texts, 1 email"}],
+    history:[{when:"Today 07:05",text:"Recall & Retention drafted 8 and held 6"}]}
 };
-const ORDER = ["po","visit","auto","task"];
+const ORDER = ["slot","close","sop","recall"];
 
 const ANSWERS = {
-  credit:{tool:"core_search", effect:"read",
-    text:"Three organisations are over their agreed limit this morning, and €41.2k of the balance is past 60 days. Dunne & Sons is the one to act on: days-to-pay went from 12 to 74 since May while order volume held steady.",
-    cols:["Organisation","Balance","Over","Oldest"],
-    rows:[["Dunne & Sons","€28,410","€8,410","74d"],["Fitzgerald Heating","€9,240","€2,240","63d"],["Riverside Devs","€3,560","€560","61d"]],
-    actions:[["Draft chase emails",1],["Open Dunne & Sons",0]]},
-  jobs:{tool:"core_tasks_find", effect:"read",
-    text:"Eleven tasks are past their due date. Two slipped on Friday when Van 04 went off the road at Ballincollig; the other nine are waiting on stock. Ballincollig carries seven of the eleven, well above its usual share.",
-    cols:["Task","Subject","Late","Owner"],
-    rows:[["Boiler swap follow-up","Ó Riain, Glanmire","4d","S. Byrne"],["Bathroom fit sign-off","Casey Builders","3d","T. Walsh"],["Rad replace invoice","Kelleher, Cobh","2d","S. Byrne"]],
-    actions:[["Reassign the two van tasks",1],["Open Work → Overdue",0]]},
-  chase:{tool:"core_email_draft", effect:"write", confirm:true,
-    confirmSummary:"Send one chase email to accounts@dunneandsons.ie referencing INV-10428 (€28,410, 74 days), offering two instalments to 30 September.",
-    text:"Drafted. This is a write tool, so I have not sent it — the proposal is stored with a hash of the exact arguments, and confirming replays those stored arguments rather than anything from your yes.",
-    actions:[["Confirm and send",1],["Edit draft",0]]},
-  sync:{tool:"core_operations_health", effect:"read",
-    text:"Everything is connected and current. Ops Watchdog renewed the Xero connection at 02:14, before its token lapsed, and 148 invoices posted overnight. Gmail, Sage, HubSpot and WhatsApp all synced in the last fifteen minutes.",
-    actions:[["Open System health",1],["Show the sync log",0]]},
-  visits:{tool:"site_visits_find", effect:"read",
-    text:"Four site visits are booked this week and one has no installer against it. That tool is contributed by the site-visits module, not core — installing the module is what gave me the ability to answer this.",
-    cols:["Visit","Organisation","When","Status"],
-    rows:[["Boiler service","Casey Builders","Wed 09:00","scheduled"],["Survey","Ó Riain","Wed 14:00","scheduled"],["Depot check","Ballincollig","Thu 09:00","unassigned"]],
-    actions:[["Assign the unassigned visit",1],["Open Site visits",0]]},
-  lease:{tool:"core_search", effect:"read",
-    text:"Renew, but not on the old terms. Ballincollig brings in 38% of counter revenue and rent is 4.1% of that, so the depot pays for itself. Seven of the eleven late jobs sit there because Van 04 is off the road: that is a fleet problem, not a site problem. Ask Hegarty Property for two years with a break at twelve months before the notice closes.",
-    cols:["Ballincollig","This year"],
-    rows:[["Share of counter revenue","38%"],["Rent as a share of that","4.1%"],["Late jobs at the depot","7 of 11"]],
-    actions:[["Draft the renewal email",1],["Open the lease",0]]},
+  chair:{tool:"diary_read", effect:"read",
+    text:"Today's chairs are 79.2% booked: 570 of 720 staffed minutes. The gap worth filling is 14:15 to 15:00 in Surgery 2, released when Kevin Lynch cancelled. Róisín Gallagher on the waitlist fits every booking rule.",
+    cols:["Today","Minutes"],
+    rows:[["Staffed","720"],["Booked","570"],["Free","150"],["Released at 14:15","45"]],
+    actions:[["Offer the 14:15 to Róisín",1],["Open the diary",0]]},
+  missed:{tool:"kpi_read", effect:"read",
+    text:"Missed appointments ran at 7.2% from 1 September to 27 November: 21 no-shows out of 292 closed appointments, against a 5% target. 17 of the 21 had no deposit and no reply to the reminder, so Practice Performance proposed a confirmation call 48 hours ahead.",
+    cols:["Measure","Value"],
+    rows:[["No-shows","21"],["Closed appointments","292"],["Rate","7.2%"],["Target","5%"]],
+    actions:[["Show the proposal",1],["Open the KPI",0]]},
+  deposits:{tool:"deposits_find", effect:"read",
+    text:"Three reserved slots are waiting on a €20 deposit: two new patient exams with Dr O'Malley and one hygiene visit with Orla, on Tuesday, Thursday and Friday. They hold the time but don't count as booked until the deposit lands. Emma has the chase on her list today.",
+    cols:["Deposit","Patient","Visit","Amount"],
+    rows:[["DEP-390","Hazel Cunningham","New patient exam, Tue 14:00","€20"],["DEP-391","Mark Kinsella","Hygiene, Thu 09:00","€20"],["DEP-392","Owen Kirwan","New patient exam, Fri 14:00","€20"]],
+    actions:[["Open the deposits",1],["Open Front desk",0]]},
+  recalls:{tool:"recalls_find", effect:"read",
+    text:"18 patients are due a recall. Recall & Retention drafted 8, held 6 for a person to check, and 4 more fall due this week. 8 are more than 14 days past due. The drafts wait for your yes; nothing sends from this demo.",
+    cols:["Recall status","Patients"],
+    rows:[["Drafted, waiting for a yes","8"],["Held for a person","6"],["Due, not drafted yet","4"]],
+    actions:[["Review the 8 drafts",1],["See why 6 are held",0]]},
+  close:{tool:"ledger_read", effect:"read",
+    text:"Friday 27 November is €50 out: €1,850 taken, €1,800 in the ledger at the 18:00 cutoff. It's all cash. Receipt CASH-050 (€50, Sarah Quinn, 16:20) was scanned at 18:02 but never entered. Posting it once closes the gap, with no new charge to the patient.",
+    cols:["Friday","Amount"],
+    rows:[["Card","€700"],["Cash","€150"],["Payment links","€550"],["Finance","€450"],["In the ledger","€1,800"]],
+    actions:[["Open the daily close",1],["Show the receipt",0]]},
+  collected:{tool:"ledger_read", effect:"read",
+    text:"€48,445 collected in the last 30 days: €46,520 to 26 November from the history figures, plus €1,925 itemised since. That's collections, not profit. Friday's €50 receipt is not in it until it's posted.",
+    cols:["Collections","Amount"],
+    rows:[["To 26 November","€46,520"],["Itemised since","€1,925"],["Last 30 days","€48,445"]],
+    actions:[["Open Collections",1],["Open the daily close",0]]},
   fallback:{tool:"core_search", effect:"read",
-    text:"I can answer that from the records you have access to. Everything I reach goes through a registered tool with a declared permission — there is no SQL tool — and a record you may not see comes back as not found rather than forbidden.",
+    text:"I can answer from the practice records you have access to: the diary, enquiries, recalls, payments and SOPs. Everything here is synthetic demo data. I propose actions and a person decides, and I don't give clinical advice.",
     actions:[["Show me what you can do",0]]}
 };
 
@@ -678,19 +667,19 @@ function synthesizeCustomArea(name){
     vocab = "region";
   else if (has("cost","spend","budget","saving","margin")) vocab = "cost";
   else if (has("staff","hiring","team","recruit","headcount")) vocab = "people";
-  else if (has("supplier","stock","inventory","warehouse","fleet")) vocab = "ops";
-  else if (has("customer","client","retention","account")) vocab = "customer";
+  else if (has("supplier","stock","inventory","lab")) vocab = "ops";
+  else if (has("patient","customer","client","retention","recall")) vocab = "customer";
 
   const V = {
-    region:   {labels:["New enquiries","Orders won","Revenue","Site coverage"], unit:"EUR — 30 DAYS"},
-    cost:     {labels:["Spend","Cost per job","Savings found","Budget used"], unit:"EUR — 30 DAYS"},
+    region:   {labels:["New enquiries","Patients booked","Collected","Chair cover"], unit:"EUR · 30 DAYS"},
+    cost:     {labels:["Spend","Cost per visit","Savings found","Budget used"], unit:"EUR · 30 DAYS"},
     people:   {labels:["Headcount","Open roles","Time to hire","Retention"], unit:"PEOPLE"},
-    ops:      {labels:["Stock cover","Lead time","Stockouts","Reorders raised"], unit:"DAYS"},
-    customer: {labels:["Active accounts","Repeat rate","Churn","NPS"], unit:"ACCOUNTS"},
-    generic:  {labels:["Volume","Rate","Cost","Coverage"], unit:"ACTIVITY — 30 DAYS"}
+    ops:      {labels:["Stock cover","Lab turnaround","Stockouts","Reorders raised"], unit:"DAYS"},
+    customer: {labels:["Active patients","Return rate","Lapsed","Reviews"], unit:"PATIENTS"},
+    generic:  {labels:["Volume","Rate","Cost","Coverage"], unit:"ACTIVITY · 30 DAYS"}
   }[vocab];
 
-  const months = ["Sep","Oct","Nov","Dec","Jan","Feb","Mar","Apr","May","Jun","Jul","Aug"];
+  const months = ["Dec","Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov"];
   let v0 = 40 + Math.floor(rnd(1) * 220);
   const chart = months.map((m, i) => {
     v0 = Math.max(8, Math.round(v0 * (1 + dir * (0.03 + rnd(i + 3) * 0.07))));
@@ -705,13 +694,13 @@ function synthesizeCustomArea(name){
   });
   const capName = trimmed.replace(/\b\w/g, c => c.toUpperCase());
   const split = [
-    [capName + " \u2014 direct", String(Math.round(v0 * 0.5)), "48%", 1],
+    [capName + ", direct", String(Math.round(v0 * 0.5)), "48%", 1],
     ["Existing pipeline", String(Math.round(v0 * 0.3)), "31%", 0],
     ["Everything else", String(Math.round(v0 * 0.2)), "21%", 0]
   ];
-  const table = [1,2,3].map(w => [capName + " \u2014 week " + w, String(20 + Math.floor(rnd(20 + w) * 200)),
+  const table = [1,2,3].map(w => [capName + ", week " + w, String(20 + Math.floor(rnd(20 + w) * 200)),
     (dir > 0 ? "+" : "\u2212") + (3 + Math.floor(rnd(23 + w) * 14)) + "%", "Auto-tagged from records mentioning \u201c" + low + "\u201d"]);
-  table.push(["Everything else", String(20 + Math.floor(rnd(30) * 200)), "\u2014", "Baseline"]);
+  table.push(["Everything else", String(20 + Math.floor(rnd(30) * 200)), "0%", "Baseline"]);
   return {
     id: trimmed, label: capName, color: "var(--accent)", owner: "CUSTOM DASHBOARD",
     description: "Built from \u201c" + trimmed + "\u201d in plain words, out of the records Pulse already reads. Rename it to tighten it up.",
@@ -724,277 +713,239 @@ function synthesizeCustomArea(name){
 
 function pickAnswer(q){
   const s = q.toLowerCase();
-  if (/visit|site visit|installer/.test(s)) return ANSWERS.visits;
-  if (/chase|email|draft|send/.test(s)) return ANSWERS.chase;
-  if (/credit|limit|debtor|owe|outstanding|dunne/.test(s)) return ANSWERS.credit;
-  if (/task|late|overdue|slip|work/.test(s)) return ANSWERS.jobs;
-  if (/sync|xero|integration|token|fail|broke|health/.test(s)) return ANSWERS.sync;
-  if (/lease|renew|ballincollig/.test(s)) return ANSWERS.lease;
+  if (/miss|no.?show|did not attend|dna/.test(s)) return ANSWERS.missed;
+  if (/deposit/.test(s)) return ANSWERS.deposits;
+  if (/recall|reminder|retention|due back/.test(s)) return ANSWERS.recalls;
+  if (/close|variance|friday|cash-050|receipt|reconcil|€50 out|ledger/.test(s)) return ANSWERS.close;
+  if (/collect|payment|money|takings|cash|revenue/.test(s)) return ANSWERS.collected;
+  if (/chair|utilis|diary|slot|gap|free|14:15|cancel|waitlist|book/.test(s)) return ANSWERS.chair;
   return ANSWERS.fallback;
 }
 
 const ORGS = [
-  ["Dunne & Sons Ltd","Customer","€28,410","74 days","on stop"],
-  ["Casey Builders","Customer","€6,120","12 days","active"],
-  ["Fitzgerald Heating","Customer","€9,240","63 days","watch"],
-  ["Munster Plumbing Supplies","Supplier","—","—","active"],
-  ["Riverside Developments","Customer","€3,560","61 days","watch"],
-  ["Glanmire Mechanical","Customer","€1,180","8 days","active"]
+  ["Kestrel Dental Lab","Lab","€1,240","12 days","active"],
+  ["Corrib Dental Supplies","Supplier","€386","8 days","active"],
+  ["Hegarty & Co","Accountant","€0","Current","active"],
+  ["Patient finance partner","Finance","€0","Current","active"]
 ];
 const TEAMS = [
-  ["Accounts","3 members","Aoife Nolan","core:approval:decide"],
-  ["Installers","9 members","Séamus Byrne","core:task:update"],
-  ["Trade counter","6 members","Niamh Cronin","core:person:view"],
-  ["Management","2 members","Martin Kilbride","all core permissions"]
+  ["Clinical","5 members","Dr Sinéad Kavanagh","core:visit:complete"],
+  ["Front desk","2 members","Aoife Malone","core:appointment:book"],
+  ["Finance","2 members","Aoife Malone","core:payment:post"],
+  ["Management","2 members","Dr David O'Malley","all core permissions"]
 ];
 const LOCATIONS = [
-  ["Head office","Little Island, Cork","14 staff","active"],
-  ["Ballincollig depot","Ballincollig, Cork","14 staff","lease review"],
-  ["Mallow yard","Mallow, Cork","4 staff","active"]
+  ["The practice","Town centre","8 staff","active"]
 ];
 
 const AGENT_DEFS = [
-  {id:"close", name:"Month-end close", shape:"rim-capsule", tint:"#1b2430", state:"working", group:true,
-   members:["credit","briefing","ops"], role:"Credit Control, Briefing and Ops Watchdog working the same close",
-   when:"09:12", preview:"credit control: three accounts still open.",
+  {id:"coo", name:"Practice Performance", shape:"crown-pebble", tint:"#191c1f", state:"working",
+   role:"Reads the whole practice every morning, watches the numbers and tells you what needs you",
+   when:"09:36", preview:"the 14:15 came free. front desk has a match.",
    thread:[
-     {kind:"stamp", text:"Today 09:04"},
-     {kind:"routine", text:"Ran routine", routine:"Month-end close"},
-     {kind:"agent", from:"credit", text:"three accounts are still open on the August ledger. Dunne & Sons is the only one that changed behaviour rather than just running late."},
-     {kind:"agent", from:"ops", text:"nothing technical is holding it up: all 148 of yesterday's invoices posted to Xero overnight and reconciled."},
-     {kind:"agent", from:"briefing", text:"so the close is one decision, not three: what to do about Dunne. everything else reconciles."},
-     {kind:"user", text:"instalments, two payments to end of september"},
-     {kind:"agent", from:"credit", text:"drafted on those terms and parked it. sending is a write tool, so it waits for your yes."},
-     {kind:"agent", from:"briefing", text:"once that goes, August closes. i'll put the confirmation in tomorrow's briefing."}
+     {kind:"stamp", text:"Today 07:00"},
+     {kind:"routine", text:"Ran routine", routine:"Morning brief"},
+     {kind:"agent", text:"morning brief:", lines:[
+       {k:"Chairs", v:"79.2% booked today · 570 of 720 minutes"},
+       {k:"Money", v:"Friday is €50 out · CASH-050 explains it"},
+       {k:"Patients", v:"18 recalls due · 8 drafted, 6 held"}]},
+     {kind:"agent", text:"three things need you: posting CASH-050, publishing SOP-003 v1.3 and the 8 recall reminders. everything else is in hand."},
+     {kind:"agent", text:"one to watch: missed appointments are 7.2% against a 5% target. 17 of the last 21 no-shows had no deposit and no reply, so i've proposed a confirmation call 48 hours ahead."},
+     {kind:"stamp", text:"Today 09:36"},
+     {kind:"agent", text:"kevin lynch cancelled his 14:15 with you. front desk & booking has a match on the waitlist, so that's four things now."},
+     {kind:"user", text:"why v1.3"},
+     {kind:"agent", text:"recall review was skipped on 4 of 23 new patient visits in the last 30 days, so 4 patients left with no recall date. v1.3 makes it a required step before checkout. aoife drafted it on friday."}
    ]},
-  {id:"briefing", name:"Briefing", shape:"crown-pebble", tint:"#191c1f", state:"complete", role:"Reads the whole business every morning and tells you the two things that matter",
-   when:"08:02", preview:"three things moved overnight. two need you.",
+  {id:"booking", name:"Front Desk & Booking", shape:"low-dome", tint:"#1b2430", state:"waiting",
+   role:"Matches enquiries and waitlist patients to free chair time, inside the booking rules",
+   when:"09:35", preview:"róisín fits the 14:15. waiting on reception.",
    thread:[
-     {kind:"stamp", text:"Today 08:00"},
-     {kind:"routine", text:"Ran routine", routine:"Morning briefing"},
-     {kind:"agent", text:"morning briefing:", lines:[
-       {k:"Cash", v:"€41.2k past 60 days · Dunne & Sons is 74 days"},
-       {k:"Work", v:"11 tasks late · 7 of them at Ballincollig"},
-       {k:"Approvals", v:"PO-4471 sitting with you since 08:54"}]},
-     {kind:"agent", text:"two things need you today: the purchase order, and a yes/no on the Ballincollig lease. everything else is covered."},
-     {kind:"user", text:"put the lease on Thursday"},
-     {kind:"agent", text:"done — task created against Ballincollig depot, due Thursday, assigned to you. i'll remind you Wednesday afternoon."}
+     {kind:"stamp", text:"Today 07:15"},
+     {kind:"agent", text:"dermot lyons left a voicemail on friday evening mentioning swelling (ENQ-062). i don't assess symptoms or book emergencies on my own, so it went straight to reception and dr kavanagh to call back."},
+     {kind:"agent", text:"laoise kenny asked about whitening on the website. i drafted a reply offering a consultation first. it waits for a yes."},
+     {kind:"stamp", text:"Today 09:35"},
+     {kind:"agent", text:"kevin lynch cancelled his 14:15 with dr o'malley (APT-1127), so REL-01 is open: 45 minutes in surgery 2."},
+     {kind:"agent", text:"róisín gallagher (WL-07) asked emma for the earliest new patient check-up after 2pm. she fits every booking rule. i've proposed the offer; reception confirms it and the €20 deposit link goes with it."},
+     {kind:"user", text:"any other gaps today"},
+     {kind:"agent", text:"none that fit a new patient exam. the rest of today is booked or too short."}
    ]},
-  {id:"credit", name:"Credit Control", shape:"executive-capsule", tint:"#2a2118", state:"waiting", role:"Watches payment behaviour and drafts the chase before you ask",
-   when:"Yesterday", preview:"three drafts parked. nothing sent.",
+  {id:"recall", name:"Recall & Retention", shape:"executive-capsule", tint:"#16241f", state:"waiting",
+   role:"Drafts recall reminders against each patient's preference and holds the ones a person must check",
+   when:"07:05", preview:"8 drafted, 6 held. nothing sent.",
    thread:[
-     {kind:"stamp", text:"Yesterday 16:40"},
-     {kind:"agent", text:"three accounts changed behaviour this week. i've drafted a chase for each and parked them — sending is a write tool, so they wait for you."},
-     {kind:"user", text:"what changed on dunne"},
-     {kind:"agent", text:"days-to-pay went 12 → 74 since May while order volume held steady. that pattern is a cash problem, not a dispute. i'd offer two instalments to 30 September before putting them on stop again."}
+     {kind:"stamp", text:"Today 07:05"},
+     {kind:"routine", text:"Ran routine", routine:"Recall drafting"},
+     {kind:"agent", text:"18 patients are due a recall:", lines:[
+       {k:"Drafted", v:"8 · care preference on file"},
+       {k:"Held", v:"6 · a person checks first"},
+       {k:"Not yet drafted", v:"4 · due this week"}]},
+     {kind:"agent", text:"the held ones need a contact preference, a letter, a guardian contact, a duplicate check or a clinician's interval. i won't message any of them until that's done."},
+     {kind:"agent", text:"the 8 drafts wait for your yes. care preferences only, never marketing ones, and nothing sends from this demo."}
    ]},
-  {id:"visits", name:"Visit Scout", shape:"low-dome", tint:"#2b1b1e", state:"working", role:"Keeps the site-visit board honest and chases unassigned work",
-   when:"Yesterday", preview:"thursday's depot check still has nobody on it.",
+  {id:"finance", name:"Finance & Close", shape:"shield", tint:"#2a2118", state:"waiting",
+   role:"Checks each day's takings against the ledger and finds what explains a gap",
+   when:"07:10", preview:"friday is €50 out. one receipt explains it.",
    thread:[
-     {kind:"stamp", text:"Yesterday 07:00"},
-     {kind:"agent", text:"four visits booked this week, one unassigned: Thursday 09:00 depot stock check. Séamus is the only installer free that morning."},
-     {kind:"user", text:"give it to séamus"},
-     {kind:"agent", text:"assigned. the module fired site-visits.visit.updated and the escalation automation stood down."}
-   ]},
-  {id:"stock", name:"Stock Watch", shape:"control-cube", tint:"#16241f", state:"thinking", role:"Reorder points, supplier lead times and what Thursday's jobs actually need",
-   when:"Mon", preview:"two lines below reorder point before thursday.",
-   thread:[
-     {kind:"stamp", text:"Monday 11:20"},
-     {kind:"agent", text:"two lines drop below reorder point before Thursday's jobs. Munster can cover both at the June agreement price — that's what PO-4471 is."}
-   ]},
-  {id:"ops", name:"Ops Watchdog", shape:"shield", tint:"#241b2e", state:"complete", role:"Sits on every sync and automation and keeps them running",
-   when:"02:16", preview:"renewed the xero connection early. 148 invoices posted.",
-   thread:[
-     {kind:"stamp", text:"Today 02:16"},
-     {kind:"agent", text:"renewed the Xero connection at 02:14, before its token lapsed. all 148 invoices posted overnight and every connection is live. nothing needs you."}
-   ]},
-  {id:"counter", name:"Counter Assistant", shape:"offset-pebble", tint:"#10282a", state:"working", role:"Answers trade-counter questions on price, stock and account status",
-   when:"Fri", preview:"14 questions answered, 2 handed to niamh.",
-   thread:[
-     {kind:"stamp", text:"Friday 17:30"},
-     {kind:"agent", text:"14 counter questions answered this week. two went to Niamh: both were credit-limit calls, which i won't make on my own."}
+     {kind:"stamp", text:"Fri 27 Nov 18:30"},
+     {kind:"agent", text:"friday's close is €50 out: €1,850 taken, €1,800 in the ledger at the 18:00 cutoff."},
+     {kind:"stamp", text:"Today 07:10"},
+     {kind:"agent", text:"the gap is all cash. receipt CASH-050 (€50, sarah quinn, 16:20) was scanned at 18:02 but never entered."},
+     {kind:"agent", text:"posting it once closes friday, with no new charge to the patient. it waits for your yes."},
+     {kind:"user", text:"and deposits?"},
+     {kind:"agent", text:"three reserved slots are waiting on €20 each, tuesday, thursday and friday. they don't count as booked until the deposit lands. emma has the chase today."}
    ]}
 ];
 
 const KPI_DEFS = {
-  revenue:{label:"Revenue", value:"€412,800", delta:"+6.2%", dir:"up", hint:"30 days", hero:true},
-  cash:{label:"Cash collected", value:"€368,140", delta:"+4.1%", dir:"up", hint:"30 days"},
-  overdue:{label:"Overdue debt", value:"€41,200", delta:"+€8,410", dir:"down", hint:"60 days+"},
-  margin:{label:"Gross margin", value:"31.4%", delta:"−0.6pt", dir:"down", hint:"vs last month"},
-  jobs:{label:"Jobs completed", value:"126", delta:"+4", dir:"up", hint:"30 days"},
-  nps:{label:"Repeat rate", value:"68%", delta:"+3pt", dir:"up", hint:"customers ordering again"},
-  pipeline:{label:"Open pipeline", value:"€212,400", delta:"+11%", dir:"up", hint:"quoted, not won"},
-  utilisation:{label:"Installer hours", value:"84%", delta:"−2pt", dir:"down", hint:"billable share"}
+  chair:{label:"Chair utilisation today", value:"79.2%", delta:"−2.8pt", dir:"down", hint:"570 of 720 minutes", hero:true},
+  collected:{label:"Collected payments", value:"€48,445", delta:"+0.7%", dir:"up", hint:"last 30 days"},
+  missed:{label:"Missed appointments", value:"7.2%", delta:"−0.1pt", dir:"up", hint:"21 of 292, target 5%"},
+  deposits:{label:"Deposits awaiting", value:"3", delta:"0", dir:"down", hint:"reserved slots"},
+  recalls:{label:"Overdue recalls", value:"8", delta:"0", dir:"down", hint:"over 14 days past due"},
+  forward:{label:"Chairs, next 7 days", value:"71.7%", delta:"−0.3pt", dir:"down", hint:"2,580 of 3,600 minutes"},
+  enquiries:{label:"Unanswered enquiries", value:"2", delta:"0", dir:"up", hint:"waiting now"},
+  conversion:{label:"Enquiry to booking", value:"73.5%", delta:"+8.5pt", dir:"up", hint:"25 of 34 decided"},
+  sop:{label:"SOP adherence", value:"94.0%", delta:"+0.4pt", dir:"up", hint:"592 of 630 steps"},
+  plans:{label:"Treatment plans decided", value:"78.6%", delta:"−0.4pt", dir:"down", hint:"11 of 14 presented"}
 };
 
 const ASPECT_DEFS = [
-  {id:"sales", label:"Sales", color:"var(--accent)", owner:"NIAMH CRONIN", description:"Counter, trade accounts and quotes out the door.",
-   kind:"columns", chartTitle:"Revenue by month", chartUnit:"EUR",
-   chart:[["Sep",288,"€0k"],["Oct",301,"€0k"],["Nov",352,"€0k"],["Dec",376,"€0k"],["Jan",268,"€0k"],["Feb",294,"€0k"],["Mar",318,"€0k"],["Apr",341,"€0k"],["May",362,"€0k"],["Jun",384,"€0k"],["Jul",398,"€0k"],["Aug",413,"€0k"]],
-   splitTitle:"Where it came from",
-   split:[["Trade counter","€214.6k","72%",1],["Contract accounts","€156.8k","53%",0],["Online orders","€41.4k","18%",0]],
-   tableCols:["Account","Revenue","Change","Owner"],
-   table:[["Casey Builders","€48,210","+12.4%","Niamh Cronin"],["Dunne & Sons Ltd","€28,410","−18.2%","Aoife Nolan"],["Fitzgerald Heating","€21,860","+4.1%","Niamh Cronin"],["Riverside Developments","€18,240","+9.6%","Tom Walsh"]],
-   metrics:[["Revenue","€412,800","+6.2%","up","30 days",[.4,.55,.44,.62,.5,.7,.6,.78,1]],
-     ["Orders","318","+22","up","30 days",[.5,.6,.44,.7,.55,.75,.62,.8,.9]],
-     ["Average order","€1,298","+1.8%","up","vs last month",[.6,.58,.62,.6,.66,.64,.7,.68,.74]],
-     ["Quotes won","41%","−3pt","down","conversion",[.7,.66,.7,.6,.62,.55,.58,.5,.48]]]},
-  {id:"development", label:"Development", color:"#9fd6f0", owner:"TOM WALSH", description:"Modules shipped into the client build and what they contributed.",
-   kind:"rows", rows:[["approval routing","412 runs",412],["overdue reminder","308 runs",308],["visit escalation","286 runs",286],["xero sync","198 runs",198],["briefing job","80 runs",80]], chartTitle:"Runs by automation", chartUnit:"RUNS · 30 DAYS",
-   chart:[["Sep",620,"620"],["Oct",684,"684"],["Nov",712,"712"],["Dec",760,"760"],["Jan",802,"802"],["Feb",864,"864"],["Mar",918,"918"],["Apr",986,"986"],["May",1042,"1042"],["Jun",1128,"1128"],["Jul",1204,"1204"],["Aug",1284,"1284"]],
-   splitTitle:"Runs by module",
-   split:[["core","1,042","81%",1],["site-visits","198","15%",0],["ui-showcase","44","4%",0]],
-   tableCols:["Module","Version","Contributions","State"],
-   table:[["core","0.1.0","31 routes · 21 events","always installed"],["site-visits","1.0.0","1 entity · 2 tools","installed"],["ui-showcase","0.1.0","3 pages","installed"],["wholesale","—","6 entities · 9 tools","available"]],
-   metrics:[["Modules live","3","+1","up","this quarter",[.2,.2,.4,.4,.4,.6,.6,.6,1]],
-     ["Helios tools","11","+2","up","registered",[.4,.44,.5,.5,.6,.6,.7,.8,.9]],
-     ["Automation runs","1,284","+9%","up","30 days",[.5,.55,.6,.58,.66,.7,.72,.8,.86]],
-     ["Success rate","99.1%","+0.4pt","up","of all runs",[.5,.56,.6,.66,.7,.76,.82,.88,.94]]]},
-  {id:"marketing", label:"Marketing", color:"#e6c78a", owner:"AOIFE NOLAN", description:"Reach, enquiries and what turned into an account.",
-   kind:"funnel", funnel:[["Enquiries","184","—",184],["Quoted","96","52% of enquiries",96],["Won","39","41% of quotes",39],["Repeat order","12","31% of wins",12]], chartTitle:"Enquiry to repeat order", chartUnit:"CONVERSION",
-   chart:[["Sep",96,"96"],["Oct",104,"104"],["Nov",88,"88"],["Dec",112,"112"],["Jan",124,"124"],["Feb",118,"118"],["Mar",136,"136"],["Apr",142,"142"],["May",151,"151"],["Jun",164,"164"],["Jul",172,"172"],["Aug",184,"184"]],
-   splitTitle:"Where they came from",
-   split:[["Referral","78","42%",1],["Search","61","33%",0],["Trade shows","29","16%",0],["Direct","16","9%",0]],
-   tableCols:["Channel","Enquiries","Change","Cost each"],
-   table:[["Referral","78","+18.2%","€0.00"],["Search","61","+9.4%","€24.60"],["Trade shows","29","−6.1%","€41.20"],["Direct","16","+2.0%","€0.00"]],
-   metrics:[["Enquiries","184","+31","up","30 days",[.3,.4,.36,.5,.46,.6,.58,.7,.86]],
-     ["New accounts","12","+4","up","opened",[.2,.3,.24,.4,.36,.5,.44,.6,.7]],
-     ["Cost per enquiry","€18.40","−€2.10","up","blended",[.8,.76,.7,.66,.6,.56,.5,.46,.4]],
-     ["Repeat rate","68%","+3pt","up","ordering again",[.5,.54,.58,.56,.62,.64,.66,.7,.74]]]},
-  {id:"operations", label:"Operations", color:"#dcded6", owner:"SÉAMUS BYRNE", description:"Installers, vans, site visits and the work queue.",
-   kind:"stacked", legend:["Head office","Ballincollig depot","Mallow yard"], stacked:[["Sep",[34,28,9]],["Oct",[36,30,9]],["Nov",[39,32,10]],["Dec",[37,31,10]],["Jan",[32,27,8]],["Feb",[35,29,9]],["Mar",[40,33,10]],["Apr",[43,35,11]],["May",[46,37,12]],["Jun",[49,39,12]],["Jul",[52,42,13]],["Aug",[64,48,14]]], chartTitle:"Jobs completed by month", chartUnit:"JOBS",
-   chart:[["Sep",88,"88"],["Oct",94,"94"],["Nov",102,"102"],["Dec",96,"96"],["Jan",84,"84"],["Feb",91,"91"],["Mar",104,"104"],["Apr",112,"112"],["May",118,"118"],["Jun",121,"121"],["Jul",124,"124"],["Aug",126,"126"]],
-   splitTitle:"By location",
-   split:[["Head office","64","51%",1],["Ballincollig depot","48","38%",0],["Mallow yard","14","11%",0]],
-   tableCols:["Installer","Jobs","On time","Location"],
-   table:[["Séamus Byrne","41","94%","Ballincollig"],["Tom Walsh","34","88%","Head office"],["Niamh Cronin","28","96%","Head office"],["Unassigned","4","—","Ballincollig"]],
-   metrics:[["Jobs completed","126","+4","up","30 days",[.5,.6,.5,.66,.6,.7,.66,.76,.84]],
-     ["Overdue tasks","11","+3","down","past due",[.3,.36,.3,.44,.4,.5,.56,.7,.85]],
-     ["Visits completed","38","+11%","up","30 days",[.4,.5,.6,.5,.66,.6,.72,.8,.9]],
-     ["Installer hours","84%","−2pt","down","billable",[.8,.78,.8,.76,.78,.74,.76,.72,.7]]]},
-  {id:"finance", label:"Finance", color:"#7fd8a4", owner:"AOIFE NOLAN", description:"Cash in, debt ageing and margin after cost.",
-   kind:"area", chartTitle:"Cash collected by month", chartUnit:"EUR",
-   chart:[["Sep",252,"€0k"],["Oct",268,"€0k"],["Nov",296,"€0k"],["Dec",318,"€0k"],["Jan",246,"€0k"],["Feb",264,"€0k"],["Mar",288,"€0k"],["Apr",306,"€0k"],["May",324,"€0k"],["Jun",342,"€0k"],["Jul",358,"€0k"],["Aug",368,"€0k"]],
-   splitTitle:"Debt by age",
-   split:[["0–30 days","€184.2k","61%",1],["31–60 days","€82.4k","27%",0],["61–90 days","€28.6k","9%",0],["90 days plus","€12.6k","4%",0]],
-   tableCols:["Account","Balance","Change","Oldest"],
-   table:[["Dunne & Sons Ltd","€28,410","+42.0%","74 days"],["Fitzgerald Heating","€9,240","+11.2%","63 days"],["Riverside Developments","€3,560","−4.4%","61 days"],["Glanmire Mechanical","€1,180","−22.0%","8 days"]],
-   metrics:[["Cash collected","€368,140","+4.1%","up","30 days",[.5,.56,.5,.62,.58,.68,.66,.74,.8]],
-     ["Overdue debt","€41,200","+€8,410","down","60 days plus",[.3,.34,.4,.38,.46,.5,.6,.7,.84]],
-     ["Gross margin","31.4%","−0.6pt","down","vs last month",[.7,.72,.7,.68,.68,.66,.64,.62,.6]],
-     ["Days to pay","38","+6","down","weighted",[.4,.44,.42,.5,.52,.6,.62,.7,.76]]]},
-  {id:"support", label:"Support", color:"#e2705c", owner:"NIAMH CRONIN", description:"Callbacks, warranty work and what came back twice.",
-   kind:"dots", target:12, targetLabel:"Target: 12 callbacks a month or fewer", chartTitle:"Callbacks by month", chartUnit:"COUNT",
-   chart:[["Sep",18,"18"],["Oct",16,"16"],["Nov",21,"21"],["Dec",19,"19"],["Jan",24,"24"],["Feb",22,"22"],["Mar",17,"17"],["Apr",15,"15"],["May",14,"14"],["Jun",12,"12"],["Jul",9,"9"],["Aug",7,"7"]],
-   splitTitle:"By cause",
-   split:[["Install fault","3","43%",1],["Part failure","2","29%",0],["User error","2","28%",0]],
-   tableCols:["Site","Callbacks","First-visit fix","Cost"],
-   table:[["Ó Riain, Glanmire","2","50%","€840"],["Casey Builders","2","100%","€410"],["Fitzgerald Heating","2","100%","€1,240"],["Kelleher, Cobh","1","100%","€650"]],
-   metrics:[["Open callbacks","7","−2","up","live",[.6,.58,.54,.5,.48,.44,.4,.38,.34]],
-     ["First-visit fix","82%","+4pt","up","of callbacks",[.5,.54,.56,.6,.6,.66,.7,.74,.8]],
-     ["Warranty cost","€3,140","−€420","up","30 days",[.7,.66,.62,.6,.54,.5,.46,.44,.4]],
-     ["Repeat faults","3","−1","up","same site",[.5,.5,.46,.4,.4,.36,.3,.3,.26]]]}
+  {id:"chair", label:"Chair time", color:"var(--accent)", owner:"AOIFE MALONE", description:"Booked chair minutes against staffed minutes, and where the gaps are.",
+   kind:"columns", chartTitle:"Chair utilisation by month", chartUnit:"% BOOKED",
+   chart:[["Dec",70,"70%"],["Jan",66,"66%"],["Feb",72,"72%"],["Mar",74,"74%"],["Apr",73,"73%"],["May",75,"75%"],["Jun",71,"71%"],["Jul",68,"68%"],["Aug",70,"70%"],["Sep",76,"76%"],["Oct",78,"78%"],["Nov",77,"77%"]],
+   splitTitle:"Today's 720 staffed minutes",
+   split:[["Booked","570 min","79%",1],["Released at 14:15","45 min","6%",0],["Other free time","105 min","15%",0]],
+   tableCols:["Clinician","Booked today","Surgery","Staffed"],
+   table:[["Dr Sinéad Kavanagh","330 min","Surgery 1","360 min staffed"],["Orla Brennan","180 min","Surgery 2","240 min staffed"],["Dr David O'Malley","60 min","Surgery 2","120 min staffed"]],
+   metrics:[["Chair utilisation today","79.2%","−2.8pt","down","570 of 720 minutes",[.7,.76,.82,.74,.7,.78,.84,.8,.74]],
+     ["Next 7 days","71.7%","−0.3pt","down","2,580 of 3,600 minutes",[.66,.7,.72,.68,.66,.72,.74,.72,.7]],
+     ["Released slots open","1","+1","down","14:15, Surgery 2",[.2,.4,.2,.2,.4,.2,.2,.4,.4]],
+     ["Waitlist","4","+1","up","1 fits the 14:15",[.4,.5,.5,.6,.5,.6,.7,.7,.8]]]},
+  {id:"newpatients", label:"New patients", color:"#e6c78a", owner:"EMMA FITZGERALD", description:"Enquiries in, how fast they're answered, and what turns into a first visit.",
+   kind:"funnel", funnel:[["Enquiries decided","34","booked or lost",34],["Booked","25","73.5% of decided",25],["Deposit paid","22","88% of bookings",22],["Attended","19","of visits held so far",19]],
+   chartTitle:"Enquiries by month", chartUnit:"ENQUIRIES",
+   chart:[["Dec",22,"22"],["Jan",31,"31"],["Feb",27,"27"],["Mar",29,"29"],["Apr",26,"26"],["May",30,"30"],["Jun",24,"24"],["Jul",21,"21"],["Aug",25,"25"],["Sep",33,"33"],["Oct",36,"36"],["Nov",34,"34"]],
+   splitTitle:"Where they found the practice",
+   split:[["Google search","14","41%",1],["Referral","9","26%",0],["Website","7","21%",0],["Walk past","4","12%",0]],
+   tableCols:["Patient","Channel","Status","Asked for"],
+   table:[["Róisín Gallagher","Phone","Waitlist","New patient check-up"],["Laoise Kenny","Website","Reply drafted","Whitening"],["Dermot Lyons","Voicemail","With Dr Kavanagh","Pain and swelling"],["Owen Kirwan","Walk past","Booked","New patient check-up"]],
+   metrics:[["Enquiry to booking","73.5%","+8.5pt","up","25 of 34 decided",[.58,.61,.57,.63,.6,.59,.64,.62,.74]],
+     ["Unanswered enquiries","2","0","up","waiting now",[.5,.4,.6,.3,.4,.2,.5,.3,.2]],
+     ["New patient exams this week","3","+1","up","2 waiting on a deposit",[.3,.4,.3,.5,.4,.5,.4,.6,.7]],
+     ["Deposits awaiting","3","0","down","reserved slots",[.6,.5,.7,.4,.5,.6,.3,.5,.4]]]},
+  {id:"recalls", label:"Recalls and retention", color:"#9fd6f0", owner:"AOIFE MALONE", description:"Who is due back, what's drafted, what's held and why.",
+   kind:"rows", rows:[["drafted, waiting for a yes","8 patients",8],["held for a person to check","6 patients",6],["due, not drafted yet","4 patients",4]],
+   chartTitle:"Recalls due by month", chartUnit:"PATIENTS",
+   chart:[["Dec",16,"16"],["Jan",21,"21"],["Feb",19,"19"],["Mar",17,"17"],["Apr",18,"18"],["May",15,"15"],["Jun",14,"14"],["Jul",13,"13"],["Aug",16,"16"],["Sep",19,"19"],["Oct",17,"17"],["Nov",18,"18"]],
+   splitTitle:"Why 6 are held",
+   split:[["No contact preference","1","17%",1],["Letters only","1","17%",0],["Guardian contact missing","1","17%",0],["Possible duplicate","1","17%",0],["Clinician to confirm","1","16%",0],["Phone only","1","16%",0]],
+   tableCols:["Recall","Due","Status","Channel"],
+   table:[["RC-101","2 Nov","Drafted","Text"],["RC-108","23 Nov","Drafted","Email"],["RC-113","4 Nov","Held, letters only","Post"],["RC-115","12 Nov","Held, guardian missing","Text"],["RC-117","21 Nov","Held, clinician to confirm","Text"]],
+   metrics:[["Recalls due","18","+2","up","this month",[.5,.6,.55,.5,.52,.44,.4,.46,.52]],
+     ["Overdue recalls","8","0","down","over 14 days past due",[.7,.66,.74,.6,.56,.66,.6,.56,.5]],
+     ["Drafted","8","+8","up","since 07:05",[.2,.3,.3,.4,.5,.5,.6,.8,1]],
+     ["Return rate","Not yet","to verify","up","needs visit history from Coincidental",[.5,.5,.5,.5,.5,.5,.5,.5,.5]]]},
+  {id:"collections", label:"Collections", color:"#7fd8a4", owner:"AOIFE MALONE", description:"Money taken and posted: card, cash, payment links and finance. Collections, not profit.",
+   kind:"area", chartTitle:"Collected by month", chartUnit:"EUR",
+   chart:[["Dec",41,"€41k"],["Jan",39,"€39k"],["Feb",43,"€43k"],["Mar",44,"€44k"],["Apr",45,"€45k"],["May",46,"€46k"],["Jun",44,"€44k"],["Jul",42,"€42k"],["Aug",45,"€45k"],["Sep",47,"€47k"],["Oct",47,"€47k"],["Nov",48,"€48k"]],
+   splitTitle:"How Friday was paid",
+   split:[["Card","€700","38%",1],["Payment links","€550","30%",0],["Finance","€450","24%",0],["Cash","€150","8%",0]],
+   tableCols:["Invoice","Balance","Status","Patient"],
+   table:[["INV-4783","€175","Part paid","Ann Marie Reilly, plan TP-028"],["INV-4791","€50","Paid in cash","Sarah Quinn, CASH-050 to post"],["INV-4776","€30","Issued 12 Nov","Tomás Ryan"]],
+   metrics:[["Collected","€48,445","+0.7%","up","last 30 days",[.5,.56,.6,.55,.6,.64,.66,.62,.7]],
+     ["Friday's variance","€50","CASH-050","down","one receipt explains it",[.1,.1,.1,.1,.1,.1,.1,.1,.6]],
+     ["Patient balances","€255","3 invoices","up","open today",[.5,.46,.5,.44,.4,.42,.38,.36,.34]],
+     ["Deposits waiting","€60","3 links","up","€20 each",[.4,.5,.3,.4,.5,.4,.3,.5,.5]]]},
+  {id:"quality", label:"Clinical quality", color:"#c8b4f0", owner:"DR SINÉAD KAVANAGH", description:"Administrative SOP steps done on closed visits, open exceptions and plan decisions. Nothing here judges clinical outcomes.",
+   kind:"dots", target:95, targetLabel:"Target: 95% of required steps", chartTitle:"SOP adherence by month", chartUnit:"% OF STEPS",
+   chart:[["Dec",88,"88%"],["Jan",89,"89%"],["Feb",90,"90%"],["Mar",89,"89%"],["Apr",91,"91%"],["May",92,"92%"],["Jun",92,"92%"],["Jul",93,"93%"],["Aug",92,"92%"],["Sep",93,"93%"],["Oct",94,"94%"],["Nov",94,"94%"]],
+   splitTitle:"Required steps, last 30 days",
+   split:[["Done","592","94%",1],["Missed","38","6%",0]],
+   tableCols:["Checklist","Steps done","Live version","Visits"],
+   table:[["SOP-003 New patient exam","91.3%","v1.2","23 visits, last 30 days"],["SOP-001 Routine exam","94.6%","v2.1","56 visits, last 30 days"],["SOP-002 Hygiene visit","97.8%","v1.4","45 visits, last 30 days"],["SOP-005 Emergency appointment","83.3%","v1.1","9 visits, last 30 days"]],
+   metrics:[["SOP adherence","94.0%","+0.4pt","up","592 of 630 steps",[.88,.89,.9,.9,.91,.92,.93,.93,.94]],
+     ["Open SOP exceptions","2","0","up","1 with a task",[.5,.4,.6,.5,.4,.5,.3,.4,.4]],
+     ["Treatment plans decided","78.6%","−0.4pt","down","11 of 14 presented",[.64,.7,.66,.72,.69,.71,.75,.79,.78]],
+     ["Completed visits","288","+2","up","since 31 Oct",[.6,.64,.62,.66,.65,.67,.7,.72,.74]]]}
 ];
 
 /* Metrics: what each area's day-by-day activity grid counts, and about how many a
    day, keyed by ASPECT_DEFS id. A new area without an entry counts "records". */
 const ASPECT_ACTIVITY = {
-  sales:{grid:"Orders shipped", unit:"orders", week:"Orders by weekday", rate:11},
-  development:{grid:"Automation runs", unit:"runs", week:"Runs by weekday", rate:42},
-  marketing:{grid:"Enquiries", unit:"enquiries", week:"Enquiries by weekday", rate:6},
-  operations:{grid:"Jobs completed", unit:"jobs", week:"Jobs by weekday", rate:4.4},
-  finance:{grid:"Payments received", unit:"payments", week:"Payments by weekday", rate:9},
-  support:{grid:"Callbacks handled", unit:"callbacks", week:"Callbacks by weekday", rate:1.2}
+  chair:{grid:"Appointments", unit:"appointments", week:"Appointments by weekday", rate:13},
+  newpatients:{grid:"Enquiries", unit:"enquiries", week:"Enquiries by weekday", rate:1.2},
+  recalls:{grid:"Recalls due", unit:"recalls", week:"Recalls by weekday", rate:0.8},
+  collections:{grid:"Payments taken", unit:"payments", week:"Payments by weekday", rate:11},
+  quality:{grid:"Checklists closed", unit:"checklists", week:"Checklists by weekday", rate:12}
 };
 
 /* Add dashboard: one-tap ideas, named the way the owner talks. Each becomes a live dashboard
    built by synthesizeCustomArea. Re-skin per client. */
-const DASHBOARD_IDEAS = ["Ballincollig depot", "Trade accounts", "Heat pump installs", "Late supplier deliveries", "Cash this quarter"];
+const DASHBOARD_IDEAS = ["Hygiene list", "New patient exams", "Treatment plans", "Card and cash takings", "Lab work"];
 
 const FILTER_GROUPS = [
-  {title:"AREA", items:["Sales","Development","Marketing","Operations","Finance","Support"]},
-  {title:"SPINE", items:["Location","Team","Person","Organisation","Module"]},
+  {title:"AREA", items:["Chair time","New patients","Recalls and retention","Collections","Clinical quality"]},
+  {title:"SPINE", items:["Surgery","Clinician","Patient","Appointment type","Channel"]},
   {title:"TIME", items:["This week","This month","This quarter","Year to date"]}
 ];
 
 const OPS_DEFS = [
-  {id:"o1", name:"Weekly management report", kind:"report", owner:"Chief of Staff", ownerKind:"agent", initials:"CS",
-   trigger:"Mon, 08:00", triggerKind:"schedule", next:"3 days", last:"Sent to 4 people", status:"healthy", rate:98, on:true,
-   what:"Pulls last week's numbers from every area, writes the commentary and sends one page to the management team before Monday's meeting.",
-   why:"The meeting used to start with twenty minutes of people reading numbers off their own screens.",
+  {id:"o1", name:"Morning brief", kind:"routine", owner:"Practice Performance", ownerKind:"agent", initials:"PP",
+   trigger:"Weekdays, 07:00", triggerKind:"schedule", next:"Tomorrow", last:"Delivered 07:00", status:"healthy", rate:100, on:true,
+   what:"Reads the diary, money and patient lists before the practice opens and says what needs the owner today.",
+   why:"The morning used to start with three systems open and a phone call to reception.",
+   saved:"8 hours a month",
+   steps:[["Trigger","Every weekday at 07:00"],["Find","Today's diary, Friday's close, recalls and enquiries"],["Check","Drop anything already handled"],["Draft","Write the brief"],["Send","Post to Home"]],
+   runs:[["Today 07:00","21s","ok","1 brief","€0.02"],["Fri 07:00","19s","ok","1 brief","€0.02"],["Thu 07:00","23s","ok","1 brief","€0.02"]]},
+  {id:"o2", name:"Recall drafting", kind:"automation", owner:"Recall & Retention", ownerKind:"agent", initials:"RR",
+   trigger:"Weekdays, 07:05", triggerKind:"schedule", next:"Tomorrow", last:"8 drafted, 6 held", status:"approval", rate:97, on:true,
+   what:"Finds patients due a recall, drafts a reminder on the channel they chose and holds anyone a person must check first.",
+   why:"Recalls were sent in batches when someone had time, so overdue patients slipped further.",
+   saved:"10 hours a month",
+   steps:[["Trigger","Every weekday at 07:05"],["Find","Patients due or overdue a recall"],["Check","Care preference, guardian contact, duplicates"],["Draft","Write each reminder"],["Approval","The owner approves the batch","gate"],["Update","Mark recalls as drafted"]],
+   runs:[["Today 07:05","34s","ok","8 drafted, 6 held","€0.03"],["Fri 07:05","29s","ok","5 drafted, 2 held","€0.02"],["Thu 07:05","31s","ok","6 drafted, 3 held","€0.02"]]},
+  {id:"o3", name:"Waitlist matching", kind:"automation", owner:"Front Desk & Booking", ownerKind:"agent", initials:"FD",
+   trigger:"A slot is released", triggerKind:"event", next:"Event-based", last:"1 match today", status:"approval", rate:99, on:true,
+   what:"When an appointment is cancelled, checks the waitlist against the booking rules and proposes the best fit to reception.",
+   why:"Cancelled slots were going empty because nobody had time to work the waitlist.",
    saved:"6 hours a month",
-   steps:[["Trigger","Every Monday at 08:00"],["Find","Last week's metrics across all six areas"],["Check","Flag anything moving more than 10%"],["Draft","Write the one-page commentary"],["Send","Email the management team"],["Update","File the report against the week"]],
-   runs:[["Mon 08:00","1m 12s","ok","4 recipients","€0.04"],["Mon 25 Aug 08:00","1m 04s","ok","4 recipients","€0.04"],["Mon 18 Aug 08:00","58s","ok","4 recipients","€0.03"]]},
-  {id:"o2", name:"Chase unpaid invoices", kind:"automation", owner:"Finance Agent", ownerKind:"agent", initials:"FA",
-   trigger:"Daily, 09:00", triggerKind:"schedule", next:"Tomorrow", last:"3 drafts waiting", status:"approval", rate:94, on:true,
-   what:"Finds invoices past 14 days, excludes anything disputed, drafts a reminder in your tone and parks it for the finance manager.",
-   why:"Chasing was happening in bursts, so the oldest debt got the least attention.",
-   saved:"11 hours a month",
-   steps:[["Trigger","Every weekday at 09:00"],["Find","Unpaid invoices older than 14 days"],["Check","Exclude disputed invoices"],["Draft","Create personalised reminders"],["Approval","Finance manager reviews","gate"],["Send","Email the customer"],["Update","Record the activity in Pulse"]],
-   runs:[["Today 09:00","42s","partial","3 of 7 drafted","€0.02","4 organisations have no billing email"],["Yesterday 09:00","51s","ok","6 sent","€0.03"],["Mon 09:00","47s","ok","5 sent","€0.03"]]},
-  {id:"o3", name:"New enquiry follow-up", kind:"automation", owner:"Sales Agent", ownerKind:"agent", initials:"SA",
-   trigger:"New lead created", triggerKind:"event", next:"Event-based", last:"11 followed up today", status:"healthy", rate:99, on:true,
-   what:"Answers a new enquiry within minutes, asks the two questions the counter always needs, and creates the quote task.",
-   why:"Enquiries arriving after 5pm were sitting until the next morning.",
-   saved:"14 hours a month",
-   steps:[["Trigger","A lead is created in Pulse"],["Find","Match against existing organisations"],["Draft","Write the first reply"],["Send","Email the enquiry"],["Update","Create a quote task for the counter"]],
-   runs:[["Today 16:20","6s","ok","1 lead","€0.01"],["Today 15:02","7s","ok","1 lead","€0.01"],["Today 11:48","6s","ok","1 lead","€0.01"]]},
-  {id:"o4", name:"Certificate renewal reminder", kind:"routine", owner:"Operations", ownerKind:"person", initials:"TW",
-   trigger:"60 days before expiry", triggerKind:"event", next:"14:20", last:"1 notified", status:"healthy", rate:100, on:true,
-   what:"Watches every installer certificate and insurance document, and gives sixty days' notice before one lapses.",
-   why:"A lapsed certificate stopped two jobs last year.",
-   saved:"3 hours a month",
-   steps:[["Trigger","60 days before a document expires"],["Find","The owner of the certificate"],["Check","Has a renewal already been booked?"],["Send","Notify the owner and Operations"],["Update","Create the renewal task"]],
-   runs:[["Today 14:20","3s","ok","1 notified","€0.01"],["Yesterday 14:20","4s","ok","0 due","€0.00"],["Fri 14:20","5s","ok","1 notified","€0.01"]]},
-  {id:"o5", name:"Morning briefing", kind:"routine", owner:"Briefing Agent", ownerKind:"agent", initials:"BR",
-   trigger:"Weekdays, 07:00", triggerKind:"schedule", next:"Tomorrow", last:"Delivered 07:02", status:"healthy", rate:100, on:true,
-   what:"Reads the whole business overnight and tells you the two things that actually need you.",
-   why:"You were opening six screens before your first coffee.",
+   steps:[["Trigger","An appointment is cancelled"],["Find","Waitlist patients who asked for that time"],["Check","Booking rules: length, clinician, deposit"],["Approval","Reception confirms the offer","gate"],["Update","Hold the slot and send the deposit link"]],
+   runs:[["Today 09:35","4s","ok","WL-07 for REL-01","€0.01"],["Thu 11:10","5s","ok","1 match","€0.01"],["Tue 16:40","4s","ok","no fit","€0.00"]]},
+  {id:"o4", name:"Enquiry first reply", kind:"automation", owner:"Front Desk & Booking", ownerKind:"agent", initials:"FD",
+   trigger:"A new enquiry arrives", triggerKind:"event", next:"Event-based", last:"1 reply drafted", status:"approval", rate:98, on:true,
+   what:"Drafts a first reply to new enquiries and routes anything that mentions pain or swelling straight to a person.",
+   why:"Evening enquiries were waiting until reception opened the next day.",
+   saved:"7 hours a month",
+   steps:[["Trigger","An enquiry comes in by web, phone or email"],["Check","Does it mention symptoms? Route to a person"],["Draft","Write the first reply"],["Approval","Reception approves","gate"],["Update","Log the enquiry"]],
+   runs:[["Today 07:15","6s","ok","1 drafted, 1 routed","€0.01"],["Fri 18:20","5s","ok","1 drafted","€0.01"]]},
+  {id:"o5", name:"Daily close check", kind:"automation", owner:"Finance & Close", ownerKind:"agent", initials:"FC",
+   trigger:"Weekdays, 18:30", triggerKind:"schedule", next:"Today 18:30", last:"€50 explained", status:"approval", rate:96, on:true,
+   what:"Matches the day's takings by method against the ledger and finds the receipt or entry that explains any gap.",
+   why:"Small gaps were found weeks later, when nobody remembered the day.",
    saved:"9 hours a month",
-   steps:[["Trigger","Every weekday at 07:00"],["Find","Overnight changes across cash, work and approvals"],["Check","Drop anything already handled"],["Draft","Write the briefing"],["Send","Post to Home and WhatsApp"]],
-   runs:[["Today 07:00","22s","ok","1 briefing","€0.02"],["Yesterday 07:00","19s","ok","1 briefing","€0.02"],["Mon 07:00","24s","ok","1 briefing","€0.02"]]},
-  {id:"o6", name:"Weekly stock check", kind:"task", owner:"Stock Watch", ownerKind:"agent", initials:"SW",
-   trigger:"Thursdays, 09:00", triggerKind:"schedule", next:"Thu 09:00", last:"2 lines flagged", status:"healthy", rate:96, on:true,
-   what:"Compares reorder points against what the week's jobs need and raises the purchase order lines.",
-   why:"Two jobs were rescheduled in June for parts nobody had ordered.",
-   saved:"5 hours a month",
-   steps:[["Trigger","Every Thursday at 09:00"],["Find","Lines below reorder point"],["Check","What this week's jobs need"],["Approval","Buyer confirms the order","gate"],["Update","Raise the purchase order"]],
-   runs:[["Thu 09:00","31s","ok","2 lines","€0.02"],["Thu 21 Aug 09:00","28s","ok","1 line","€0.02"]]},
-  {id:"o7", name:"Xero invoice sync", kind:"automation", owner:"Ops Watchdog", ownerKind:"agent", initials:"OW",
-   trigger:"Hourly", triggerKind:"schedule", next:"On the hour", last:"148 posted", status:"healthy", rate:100, on:true,
-   what:"Posts every finalised invoice into Xero and reconciles what came back.",
-   why:"Manual re-entry was the single biggest source of mismatched invoices.",
-   saved:"18 hours a month",
-   steps:[["Trigger","Every hour"],["Find","Invoices not yet in Xero"],["Send","Post to Xero","external"],["Check","Reconcile what came back"],["Update","Mark them synced"]],
-   runs:[["Today 02:14","6s","ok","148 posted","€0.03"],["Today 01:14","3s","ok","0 new","€0.00"],["Yesterday 23:14","4s","ok","12 posted","€0.01"]]},
-  {id:"o8", name:"Weekend on-call handover", kind:"routine", owner:"Chief of Staff", ownerKind:"agent", initials:"CS",
-   trigger:"Fri, 16:30", triggerKind:"schedule", next:"Fri 16:30", last:"Sent to 3 people", status:"healthy", rate:97, on:true,
-   what:"Writes the weekend handover: open jobs, who is on call, and anything a customer is waiting on.",
-   why:"Weekend calls were being answered by whoever picked up, with no context.",
-   saved:"4 hours a month",
-   steps:[["Trigger","Every Friday at 16:30"],["Find","Open jobs and unanswered customers"],["Draft","Write the handover note"],["Send","WhatsApp the on-call rota"]],
-   runs:[["Fri 16:30","18s","ok","3 recipients","€0.02"],["Fri 15 Aug 16:30","21s","ok","3 recipients","€0.02"]]},
-  {id:"o9", name:"Timesheet reminder", kind:"task", owner:"Operations", ownerKind:"person", initials:"TW",
-   trigger:"Fri, 15:00", triggerKind:"schedule", next:"Fri 15:00", last:"9 of 12 submitted", status:"approval", rate:88, on:true,
-   what:"Nudges anyone who has not filed hours, then sends Operations the list still outstanding.",
-   why:"Payroll was chasing the same four people every week.",
+   steps:[["Trigger","Every weekday at 18:30"],["Find","Takings by method and the ledger at cutoff"],["Check","Match each method"],["Draft","Explain any gap"],["Approval","The owner posts any correction","gate"]],
+   runs:[["Fri 18:30","12s","ok","€50 explained by CASH-050","€0.01"],["Thu 18:30","10s","ok","matched","€0.01"],["Wed 18:30","11s","ok","matched","€0.01"]]},
+  {id:"o6", name:"Deposit link reminder", kind:"task", owner:"Reception", ownerKind:"person", initials:"EF",
+   trigger:"24 hours after a link is sent", triggerKind:"event", next:"Tue 09:00", last:"3 waiting", status:"healthy", rate:94, on:true,
+   what:"Reminds reception which reserved slots are still waiting on a €20 deposit.",
+   why:"Reserved slots with no deposit were the biggest source of no-shows.",
    saved:"3 hours a month",
-   steps:[["Trigger","Every Friday at 15:00"],["Find","Staff with no hours filed"],["Send","Remind each person"],["Approval","Operations signs off the week","gate"]],
-   runs:[["Fri 15:00","12s","partial","9 of 12","€0.01"],["Fri 15 Aug 15:00","11s","ok","12 of 12","€0.01"]]},
-  {id:"o10", name:"Overnight backup check", kind:"automation", owner:"Ops Watchdog", ownerKind:"agent", initials:"OW",
-   trigger:"Daily, 03:00", triggerKind:"schedule", next:"Tonight", last:"All systems clean", status:"healthy", rate:100, on:true,
-   what:"Confirms every nightly backup completed and the restore test passed, and raises an alert if not.",
-   why:"A backup only counts if someone checks it every day.",
-   saved:"2 hours a month",
-   steps:[["Trigger","Every day at 03:00"],["Check","Every backup job completed"],["Check","Last restore test passed"],["Send","Alert only if a job needs a look"]],
-   runs:[["Today 03:00","8s","ok","6 jobs","€0.00"],["Yesterday 03:00","9s","ok","6 jobs","€0.00"]]},
-  {id:"o11", name:"Month-end close pack", kind:"report", owner:"Finance Agent", ownerKind:"agent", initials:"FA",
-   trigger:"1st, 07:00", triggerKind:"schedule", next:"1 Sep 07:00", last:"Delivered 1 Aug", status:"healthy", rate:95, on:true,
-   what:"Assembles the close pack: aged debt, margin by area, cash position and the variance commentary.",
-   why:"Close took three days of copying between spreadsheets.",
-   saved:"16 hours a month",
-   steps:[["Trigger","First of the month at 07:00"],["Find","Last month's ledger and margin data"],["Check","Reconcile against the bank"],["Draft","Write the variance commentary"],["Send","Email the pack to Finance"]],
-   runs:[["1 Aug 07:00","3m 42s","ok","1 pack","€0.09"],["1 Jul 07:00","3m 51s","ok","1 pack","€0.09"]]}
+   steps:[["Trigger","A deposit link is a day old"],["Find","Reserved slots with no deposit"],["Send","Remind reception"],["Update","Create a chase task"]],
+   runs:[["Today 09:00","3s","ok","3 waiting","€0.00"],["Fri 09:00","3s","ok","1 waiting","€0.00"]]},
+  {id:"o7", name:"Missed appointment review", kind:"report", owner:"Practice Performance", ownerKind:"agent", initials:"PP",
+   trigger:"Mon, 07:00", triggerKind:"schedule", next:"Mon 7 Dec", last:"7.2% against 5%", status:"healthy", rate:100, on:true,
+   what:"Looks at last month's missed appointments and what they had in common, then proposes one change.",
+   why:"Missed appointments were counted but never explained.",
+   saved:"4 hours a month",
+   steps:[["Trigger","Every Monday at 07:00"],["Find","Missed appointments, last 30 days"],["Check","Deposit, confirmation and channel"],["Draft","Write one proposed change"],["Send","Post to the brief"]],
+   runs:[["Today 07:00","18s","ok","21 of 292","€0.02"],["Mon 23 Nov 07:00","17s","ok","20 of 281","€0.02"]]},
+  {id:"o8", name:"SOP exception review", kind:"task", owner:"Practice manager", ownerKind:"person", initials:"AM",
+   trigger:"Fri, 15:00", triggerKind:"schedule", next:"Fri 4 Dec", last:"2 open", status:"healthy", rate:100, on:true,
+   what:"Lists the administrative SOP steps skipped this week so the practice manager can close each one.",
+   why:"Skipped steps were found at audit time rather than the week they happened.",
+   saved:"3 hours a month",
+   steps:[["Trigger","Every Friday at 15:00"],["Find","Visits with a skipped required step"],["Send","List them for the practice manager"],["Update","Open a task per exception"]],
+   runs:[["Fri 15:00","6s","ok","2 open","€0.00"],["Fri 20 Nov 15:00","5s","ok","1 open","€0.00"]]}
 ];
 
 const OPS_FILTERS = [
@@ -1014,94 +965,96 @@ const WORK_SECTIONS = [
 ];
 
 const WORK_TASKS = [
-  {id:"w1", title:"Chase INV-10428 — Dunne & Sons", status:"In progress", priority:"High", who:"AN",
-   due:"2d overdue", late:true, client:"Dunne & Sons Ltd", day:"Today", mins:"25 mins", view:"Due tasks"},
-  {id:"w2", title:"Reassign Van 04 jobs off Ballincollig", status:"In progress", priority:"High", who:"MK",
-   due:"Due today", late:false, client:"Ballincollig depot", day:"Today", mins:"50 mins", view:"Due tasks"},
-  {id:"w3", title:"Approve purchase order PO-4471", status:"Review", priority:"Medium", who:"MK",
-   due:"Due 12:00", late:false, client:"Munster Plumbing", day:"Today", mins:"15 mins", view:"Review"},
-  {id:"w4", title:"Sign off August counter stocktake", status:"Not started", priority:"Medium", who:"SB",
-   due:"No due date", late:false, client:"Head office", day:"Any day", mins:"Mins", view:"All tasks"},
-  {id:"w5", title:"Ballincollig lease decision", status:"Not started", priority:"High", who:"MK",
-   due:"Thursday", late:false, client:"Ballincollig depot", day:"Thu", mins:"1 hour", view:"All tasks"},
-  {id:"w6", title:"VAT return — August", status:"Done", priority:"Medium", who:"AN",
-   due:"Filed Friday", late:false, client:"Head office", day:"Fri", mins:"2 hours", view:"Done", done:true}
+  {id:"w1", title:"Offer 14:15 to Róisín Gallagher", status:"In progress", priority:"High", who:"EF",
+   due:"Due today", late:false, client:"Surgery 2", day:"Today", mins:"10 mins", view:"Due tasks"},
+  {id:"w2", title:"Chase 3 deposit links", status:"Not started", priority:"Medium", who:"EF",
+   due:"Due today", late:false, client:"Front desk", day:"Today", mins:"20 mins", view:"Due tasks"},
+  {id:"w3", title:"Publish SOP-003 v1.3", status:"Review", priority:"Medium", who:"DO",
+   due:"Due today", late:false, client:"Clinical", day:"Today", mins:"10 mins", view:"Review"},
+  {id:"w4", title:"Post CASH-050 to Friday's close", status:"Review", priority:"High", who:"DO",
+   due:"Due 12:00", late:false, client:"Finance", day:"Today", mins:"5 mins", view:"Review"},
+  {id:"w5", title:"Ask Coincidental about API access", status:"Not started", priority:"Medium", who:"AM",
+   due:"Thursday", late:false, client:"Systems", day:"Thu", mins:"30 mins", view:"All tasks"},
+  {id:"w6", title:"Call Dermot Lyons back", status:"In progress", priority:"High", who:"DS",
+   due:"Due today", late:false, client:"Front desk", day:"Today", mins:"10 mins", view:"Due tasks"},
+  {id:"w7", title:"Draft SOP-003 v1.3", status:"Done", priority:"Medium", who:"AM",
+   due:"Done Friday", late:false, client:"Clinical", day:"Fri", mins:"1 hour", view:"Done", done:true}
 ];
 
 const WORKFLOWS = [
-  {name:"Overdue invoice reminder", state:"live", trigger:"schedule · daily 08:00",
-   actions:[["notify.email","write"],["tasks.create","write"]], lastRun:"Today 08:00",
-   result:"6 of 10 sent · partial", resultKind:"warn", runSummary:"11 ok · 3 partial",
-   runs:["ok","ok","partial","ok","ok","ok","partial","ok","ok","ok","ok","ok","partial","partial"]},
-  {name:"Approval routing over €10k", state:"live", trigger:"event · core.approval.created",
-   actions:[["approvals.route","read"],["notify.inbox","write"]], lastRun:"Today 08:54",
-   result:"ok", resultKind:"ok", runSummary:"14 ok",
+  {name:"Recall drafting", state:"live", trigger:"schedule · weekdays 07:05",
+   actions:[["recalls.draft","write"],["approvals.raise","write"]], lastRun:"Today 07:05",
+   result:"8 drafted, 6 held", resultKind:"ok", runSummary:"14 ok",
    runs:["ok","ok","ok","ok","ok","ok","ok","ok","ok","ok","ok","ok","ok","ok"]},
-  {name:"Unassigned visit escalation", state:"live", trigger:"event · site-visits.visit.created",
-   actions:[["notify.inbox","write"]], lastRun:"Today 07:00",
+  {name:"Waitlist matching", state:"live", trigger:"event · diary.slot.released",
+   actions:[["waitlist.match","read"],["notify.inbox","write"]], lastRun:"Today 09:35",
+   result:"ok", resultKind:"ok", runSummary:"9 ok",
+   runs:["idle","ok","idle","ok","ok","idle","ok","ok","idle","ok","ok","idle","ok","ok"]},
+  {name:"Daily close check", state:"live", trigger:"schedule · weekdays 18:30",
+   actions:[["ledger.read","read"],["approvals.raise","write"]], lastRun:"Fri 18:30",
    result:"ok", resultKind:"ok", runSummary:"12 ok",
-   runs:["idle","idle","ok","ok","ok","ok","ok","ok","idle","ok","ok","ok","ok","ok"]},
-  {name:"Xero invoice sync", state:"live", trigger:"schedule · hourly",
-   actions:[["xero.post","external"]], lastRun:"Today 02:14",
-   result:"ok", resultKind:"ok", runSummary:"14 ok",
-   runs:["ok","ok","ok","ok","ok","ok","ok","ok","ok","ok","ok","ok","ok","ok"]}
+   runs:["ok","ok","ok","ok","ok","idle","idle","ok","ok","ok","ok","ok","idle","idle"]},
+  {name:"Deposit link reminder", state:"live", trigger:"event · deposit.link.aged",
+   actions:[["notify.inbox","write"],["tasks.create","write"]], lastRun:"Today 09:00",
+   result:"ok", resultKind:"ok", runSummary:"11 ok",
+   runs:["ok","ok","idle","ok","ok","ok","idle","ok","ok","ok","ok","idle","ok","ok"]}
 ];
 
 const SCHEDULES = [
-  {id:"s1", name:"Morning briefing", cadence:"Every weekday · 07:00", next:"Tomorrow 07:00", owner:"Briefing agent", on:true, day:1},
-  {id:"s2", name:"Overdue invoice reminder", cadence:"Daily · 08:00", next:"Tomorrow 08:00", owner:"Credit Control", on:true, day:1},
-  {id:"s3", name:"Xero invoice sync", cadence:"Hourly", next:"On the hour", owner:"Ops Watchdog", on:true, day:0},
-  {id:"s4", name:"Weekly stock check", cadence:"Thursdays · 09:00", next:"Thu 09:00", owner:"Stock Watch", on:true, day:3},
-  {id:"s5", name:"Month-end close", cadence:"Last working day · 17:00", next:"Fri 17:00", owner:"Month-end close", on:true, day:4}
+  {id:"s1", name:"Morning brief", cadence:"Every weekday · 07:00", next:"Tomorrow 07:00", owner:"Practice Performance", on:true, day:1},
+  {id:"s2", name:"Recall drafting", cadence:"Every weekday · 07:05", next:"Tomorrow 07:05", owner:"Recall & Retention", on:true, day:1},
+  {id:"s3", name:"Daily close check", cadence:"Every weekday · 18:30", next:"Today 18:30", owner:"Finance & Close", on:true, day:0},
+  {id:"s4", name:"Missed appointment review", cadence:"Mondays · 07:00", next:"Mon 7 Dec", owner:"Practice Performance", on:true, day:0},
+  {id:"s5", name:"SOP exception review", cadence:"Fridays · 15:00", next:"Fri 15:00", owner:"Aoife Malone", on:true, day:4}
 ];
 
-const WIDGET_DEFS = [["brief","Morning brief"],["inbox","Agents"],["work","My work"],["activity","Activity"],["kpi","Today's numbers"],["visits","Site visits"]];
+const WIDGET_DEFS = [["today","Today in the practice"],["brief","Morning brief"],["inbox","Agents"],["work","My work"],["activity","Activity"],["kpi","Today's numbers"],["visits","Next in the diary"]];
 const WORK_WIDGETS = [
-  {id:"queue", label:"My queue", value:"8", hint:"assigned to you", icon:"work", queue:"mine"},
-  {id:"late", label:"Running late", value:"11", hint:"past their due date", icon:"health", queue:"overdue"},
+  {id:"queue", label:"My queue", value:"3", hint:"assigned to you", icon:"work", queue:"mine"},
+  {id:"late", label:"Running late", value:"0", hint:"nothing past its due time", icon:"health", queue:"overdue"},
   {id:"unassigned", label:"Unassigned", value:"1", hint:"nobody owns it yet", icon:"teams", queue:"unassigned"},
-  {id:"week", label:"Next 7 days", value:"4", hint:"due this week", icon:"visits", queue:"upcoming"}
+  {id:"week", label:"Next 7 days", value:"2", hint:"due this week", icon:"visits", queue:"upcoming"}
 ];
 const PERSONALITIES = ["Straight-talking","Warm","Formal","Dry"];
 const ANSWER_STYLES = ["Short answers","Show the working","Ask before acting"];
 /* Every context source and every registered tool the agent could be granted —
    the builder shows the whole catalogue, grouped, rather than a sample. */
 const CONTEXT_DEFS = [
-  ["Organisations","records","Accounts, limits, payment behaviour"],
-  ["People","records","Contacts and internal staff"],
-  ["Files","records","Indexed documents and certificates"],
-  ["Tasks","work","Queues, owners, due dates"],
-  ["Site visits","work","Bookings, installers, outcomes"],
+  ["Patients","records","Synthetic patient records, preferences, recalls"],
+  ["Staff","records","Clinicians, nurses and reception"],
+  ["Files","records","SOPs, policies and forms"],
+  ["Appointments","work","Diary, surgeries, clinicians"],
+  ["Enquiries","work","New patient enquiries and replies"],
   ["Approvals","work","What is waiting on a decision"],
-  ["Invoices","money","Issued, paid, past due"],
-  ["Quotes","money","Sent, accepted, expired"],
-  ["Payments","money","Receipts and allocations"],
-  ["Activity log","system","Every event, agent and human"],
-  ["Modules","system","What this client has installed"],
+  ["Invoices","money","Issued, paid, balances"],
+  ["Payments","money","Card, cash, links and finance"],
+  ["Deposits","money","Reserved slots and links"],
+  ["Activity log","system","Every event, agent and person"],
+  ["SOPs","system","Live versions and exceptions"],
   ["Insights","system","Saved metrics and trends"]
 ];
 const CONTEXT_SOURCES = CONTEXT_DEFS.map(c => c[0]);
 const SKILL_DEFS = [
-  ["Search records","read"],["Summarise activity","read"],["Read invoices","read"],
-  ["Read site visits","read"],["Check permissions","read"],
-  ["Draft email","write"],["Create task","write"],["Update record","write"],
-  ["Schedule visit","write"],["Raise approval","write"],
-  ["Send email","external"],["Send WhatsApp","external"],["Post to Xero","external"],["Push to HubSpot","external"]
+  ["Search records","read"],["Summarise activity","read"],["Read the diary","read"],
+  ["Read invoices","read"],["Check booking rules","read"],
+  ["Draft reply","write"],["Create task","write"],["Update record","write"],
+  ["Hold a slot","write"],["Raise approval","write"],
+  ["Send text","external"],["Send email","external"],["Send payment link","external"],["Post to Xero","external"]
 ];
 /* The two questions the agent asks back once it knows the job. */
 const TRAIN_PHASES = [
-  ["Reading the whole ontology", "4,820 records"],
-  ["Learning how this business words things", "organisation → merchant"],
-  ["Researching the trade-supply domain", "12 sources"],
-  ["Writing its own system prompt", "1,240 tokens"]
+  ["Reading the whole ontology", "1,240 synthetic records"],
+  ["Learning how this practice words things", "customer → patient"],
+  ["Reading the practice's SOPs and booking rules", "6 documents"],
+  ["Writing its own system prompt", "1,180 tokens"]
 ];
 const BRIEF_QUESTIONS = [
-  {title:"What should it cover?", sub:"Pick as many as you like — we can refine later.",
-   options:[["Calendar","Meetings and what is coming up"],["Email","Unread and actionable inbox items"],
-            ["Records","Accounts that moved since yesterday"],["Money","Cash, overdue and anything at risk"],
+  {title:"What should it cover?", sub:"Pick as many as you like, you can change it later.",
+   options:[["Diary","Today's chairs and any gaps"],["Enquiries","New patients waiting on a reply"],
+            ["Money","Takings, deposits and the close"],["Recalls","Who is due back and what's held"],
             ["Something else","Tell me in the next message"]]},
   {title:"When should it land?", sub:"One is enough to start.",
-   options:[["Every morning 07:30","Before the yard opens"],["Weekdays 08:00","Monday to Friday only"],
+   options:[["Every morning 07:00","Before the first patient"],["Weekdays 08:00","Monday to Friday only"],
             ["Only when something changes","Event-driven, no noise"],["On demand","When you ask for it"]]}
 ];
 /* The words under a name, keyed to the same state the face lights with. */
@@ -1127,14 +1080,14 @@ const FACE_TINTS = [
 
 /* ---- ontology graph: generation, Dijkstra traversal, canvas render ---- */
 const CLUSTERS = [
-  ["Organisations", "#c8f04b", 0.00, 0.62, 46],
-  ["People",        "#6ad0f0", 0.90, 0.70, 52],
-  ["Files",         "#b06cf0", 1.75, 0.66, 58],
-  ["Tasks",         "#f0c04b", 2.55, 0.72, 44],
-  ["Invoices",      "#f0567f", 3.35, 0.60, 38],
-  ["Site visits",   "#5fe0a8", 4.15, 0.70, 40],
-  ["Locations",     "#f0803a", 4.95, 0.64, 30],
-  ["Approvals",     "#5f7cf0", 5.65, 0.72, 34]
+  ["Patients",     "#c8f04b", 0.00, 0.62, 46],
+  ["Staff",        "#6ad0f0", 0.90, 0.70, 52],
+  ["Files",        "#b06cf0", 1.75, 0.66, 58],
+  ["Appointments", "#f0c04b", 2.55, 0.72, 44],
+  ["Invoices",     "#f0567f", 3.35, 0.60, 38],
+  ["Visits",       "#5fe0a8", 4.15, 0.70, 40],
+  ["Surgeries",    "#f0803a", 4.95, 0.64, 30],
+  ["Approvals",    "#5f7cf0", 5.65, 0.72, 34]
 ];
 
 function mulberry(seed){

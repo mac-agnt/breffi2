@@ -16,6 +16,7 @@ import Support from "./areas/Support";
 import type { AreaProps } from "./areas/types";
 import * as M from "./model";
 import Overview, { type DashLink } from "./Overview";
+import KpiBoard from "../../practice/KpiBoard";
 
 type Kpi = { label: string; value: string; delta: string; hint: string; remove: () => void };
 type Aspect = { id: string; label: string; color: string; custom?: boolean; active: boolean; pick: () => void };
@@ -85,6 +86,9 @@ export default function Metrics({ v }: { v: any }) {
     ]);
   };
 
+  // Dashboards › Practice performance: the practice KPI board (src/views/practice/KpiBoard.tsx).
+  if (v.metricsAspect === "performance") return <KpiBoard />;
+
   return (
     <div className="mx" style={{ "--c": color } as CSSProperties}>
       <div className="mx-in">
@@ -97,7 +101,7 @@ export default function Metrics({ v }: { v: any }) {
         <header className="mx-head">
           <div className="mx-head-text">
             <h1>Dashboards</h1>
-            <p>Revenue, cash and delivery across the business, set against the same months last year.</p>
+            <p>Chair time, patients, recalls and collections, set against the same months last year.</p>
           </div>
           <div className="mx-head-actions">
             <button type="button" className={v.kpiEdit ? "mx-btn is-on" : "mx-btn"} onClick={v.toggleKpiEdit} aria-pressed={!!v.kpiEdit}>
@@ -142,7 +146,7 @@ export default function Metrics({ v }: { v: any }) {
             <div className="mx-filter-head">
               <div>
                 <b>Add a dashboard</b>
-                <p>Name it the way you'd say it: a depot, a customer group, a project. Pulse builds it from the tools it already reads.</p>
+                <p>Name it the way you'd say it: a surgery, a treatment, a clinician. Pulse builds it from the tools it already reads.</p>
               </div>
               <button type="button" className="mx-btn" onClick={v.toggleFilterMenu}>
                 Close

@@ -201,7 +201,7 @@ export default function Overview({ dashboards, onAdd }: { dashboards: DashLink[]
             </svg>
           </span>
           <b>Add dashboard</b>
-          <span>Name a depot, a customer group or a project and Pulse builds it.</span>
+          <span>Name a surgery, a treatment or a clinician and Pulse builds it.</span>
         </button>
       )}
     </section>

@@ -5,7 +5,7 @@ When customising, follow these rules. They override anything a client brief impl
 
 ## Locked layout (never change)
 
-1. **Side rail order is fixed: Home, Briefing, then the Dashboards group (Overview, one dashboard per area, any added ones, Add dashboard), then the Workspace group: Agents, Approvals, Records, Work, Activity.**
+1. **Side rail order is fixed: Home, Briefing, then the Dashboards group (Overview, one dashboard per area, any added ones, Add dashboard), then the Practice group (this dental copy only, see "Dental practice" below), then the Workspace group: Agents, Approvals, Records, Work, Activity.**
    Records and Work nest their tabs in the rail. Rename labels, swap icons and rename the two groups in `NAV` (`data.js`);
    `PulseLogic.js` puts the order back (`NAV` guard near the top). Don't remove the guard.
 2. **Records: Ontology is the first tab and is never removed.**
@@ -170,3 +170,16 @@ That wipes the guards above. Don't run it on a customised copy.
 
 - `npm run typecheck` passes.
 - Check Home, Briefing, Metrics and every Records and Work tab in the browser: rail highlight on the right row, rail order intact, Ontology first under Records, nothing extra in the Home centre.
+
+## Dental practice (this client copy)
+
+This copy is the Dental Practice OS demo for Dr David O'Malley. Everything is synthetic and frontend only: no real patients, no external writes, no clinical decisions. Scenario clock: Monday 30 November 2026, 09:40, Europe/Dublin.
+
+- **One store**: `src/logic/dental/` (`types.ts`, `seed.ts`, `rules.ts`, `roles.ts`, `kpis.ts`, `store.ts`, `format.ts`). Pages read it with `useDental()` and change it only through the exported actions, which write an event for every change. `resetDemo()` restores the seed. State lasts for the session.
+- **Practice group** in the rail, between Dashboards and Workspace: Front desk, Diary, Patients, Clinical ops, Growth and retention, Finance (`PRACTICE_PAGES` in `store.ts`). Their nested tabs are `PRACTICE_TABS` in `PulseLogic.js`; the tab lives in the store's `ui`. Pages: `src/views/practice/`, styles `src/styles/practice*.css`. Dashboards gains a "Practice performance" row (aspect `performance`, the KPI board).
+- **Booking rules** are one function, `validateSlot` in `rules.ts`: the diary, the booking drawer, the agent's proposal and the patient's phone booking all ask it. A reservation waiting on a deposit is not booked capacity. Chair utilisation = confirmed minutes / staffed surgery minutes.
+- **The shell mirrors the store**: inbox keys `slot`, `sop`, `close`, `recall` and approvals `a-sop`, `a-recall`, `a-close`, `a-policy` are decided by the store (`templateResolved` / `templateApproved`); acting on them in the island, brief or Approvals runs the real action (`syncDental` / `componentDidUpdate` in `PulseLogic.js`). Store events also reach Activity, and tasks reach Work › Tasks, through `bridge`.
+- **Role previews** (`roles.ts`): owner, practice manager and reception, clinician and nurse, accountant. They hide rail pages and lock actions with the reason on hover. They are a mock to talk through, not access control. Entry: the square beside Available / Focus / Away on the rail's status card (also `?view=manager|clinician|accountant`); way back: the bar at the foot of the page. The same square opens the patient's phone booking (`?experience=booking`) and resets the demo.
+- **KPIs** (`kpis.ts`): leading, lagging and operational, each with definition, period, denominator, source, freshness, an editable illustrative target (kept apart from history and logged) and drill rows. Missing data shows "Unavailable", never zero. Historical aggregates are labelled as such.
+- **Checks**: `npm run check:dental` runs the store end to end (hero stories A, B and C, booking rules, roles, export period, reset).
+

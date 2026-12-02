@@ -1,4 +1,5 @@
 import { CAL_CHECKLISTS, CAL_EVENTS, CAL_PEOPLE, CAL_SERIES, CAL_TASKS } from "../../../../logic/calendarData";
+import { scenarioDate } from "../../../../runtime/scenarioClock";
 
 /* Types, dates and layout for Work › Calendar. Seeds live in logic/calendarData.js. */
 
@@ -60,11 +61,11 @@ export const addDays = (d: Date, n: number) => {
 export const dow = (d: Date) => (d.getDay() + 6) % 7;
 export const weekStart = (d: Date) => addDays(d, -dow(d));
 export const todayDate = () => {
-  const n = new Date();
+  const n = scenarioDate();
   return new Date(n.getFullYear(), n.getMonth(), n.getDate());
 };
 export const nowMin = () => {
-  const n = new Date();
+  const n = scenarioDate();
   return n.getHours() * 60 + n.getMinutes();
 };
 export const daysBetween = (a: Date, b: Date) => Math.round((b.getTime() - a.getTime()) / DAY);

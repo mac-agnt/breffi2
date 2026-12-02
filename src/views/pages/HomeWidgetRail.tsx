@@ -5,6 +5,7 @@ import { KPI_DEFS } from "../../logic/data";
 import BriefWidget from "./brief/BriefWidget";
 import { Ico } from "./work/Ico";
 import HomeBots from "./HomeBots";
+import HomeToday from "../practice/HomeToday";
 
 /* Home's right rail: the flip clock, then the widgets the owner chose (Morning brief,
    Agents, My work, Today's numbers, Site visits, Activity) as cards. Edit adds
@@ -214,7 +215,7 @@ function VisitsWidget({ v, i, edit, leaving, remove }: W) {
       className={cls("hm-w", edit && "is-edit", leaving && "is-leaving")}
       style={{ "--i": i } as CSSProperties}
       title="Site visits this week"
-      meta={visits.length + " booked" + (flagged ? " · " + flagged + " needs an installer" : "")}
+      meta={visits.length + " booked" + (flagged ? " · " + flagged + " needs a clinician" : "")}
       actions={edit ? <Remove what="Site visits" on={remove} /> : undefined}
     >
       {visits.map((x) => {
@@ -230,7 +231,7 @@ function VisitsWidget({ v, i, edit, leaving, remove }: W) {
               <b>{what}</b>
               {where.length > 0 && <small>{where.join(" · ")}</small>}
             </span>
-            <i className="hm-visit-dot" style={{ "--c": x.dot } as CSSProperties} aria-label={x.dot === "var(--warn)" ? "Needs an installer" : "Booked"} />
+            <i className="hm-visit-dot" style={{ "--c": x.dot } as CSSProperties} aria-label={x.dot === "var(--warn)" ? "Needs a clinician" : "Booked"} />
           </div>
         );
       })}
@@ -278,6 +279,12 @@ export default function HomeWidgetRail({ v }: Props) {
   let n = 0;
   const w = (key: string, remove: () => void) => ({ v, i: n++, edit, leaving: !!out[key], remove: () => leave(key, remove) });
   const parts: ReactNode[] = [];
+  if (show.today) {
+    const p = w("today", v.removeToday);
+    parts.push(<HomeToday key="today" i={p.i} edit={edit} leaving={p.leaving}
+      actions={edit ? <Remove what="Today in the practice" on={p.remove} />
+        : (v.side?.dash || []).some((x: { key: string }) => x.key === "Dashboard:performance") ? <OpenPage what="Practice performance" on={goTo(v, "Dashboard:performance")} /> : undefined} />);
+  }
   if (show.brief) {
     const p = w("brief", v.removeBrief);
     parts.push(<BriefWidget key="brief" v={v} index={p.i} leaving={p.leaving} onRemove={p.remove} />);

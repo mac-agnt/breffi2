@@ -1,6 +1,10 @@
 import React from "react";
 import { DCLogic } from "../runtime/logic";
 import { uiScale } from "../runtime/uiScale";
+import { scenarioDate } from "../runtime/scenarioClock";
+import { PRACTICE_PAGES, bridge as dentalBridge, getDental, subscribeDental, setUi as setDentalUi, templateResolved, templateApproved,
+  approveFromShell, resolveFromShell, patientOf as dentalPatient } from "./dental/store";
+import { canOpen as dentalCanOpen, roleDef as dentalRole } from "./dental/roles";
 import {
   INK,
   BODY,
@@ -62,6 +66,7 @@ import {
   FACE_SHAPES,
   FACE_TINTS,
   CLUSTERS,
+  OWNER,
   mulberry,
   hexRGB,
   buildGraph
@@ -91,14 +96,30 @@ const NAV = (() => {
   const locked = TOP.concat([BOARD], WORK).map(d => d[0]);
   const titles = NAV_RAW.filter(n => n.section).map(n => n.section);
   const top = TOP.map(pick), board = pick(BOARD);
-  const work = WORK.map(pick).concat(NAV_RAW.filter(n => n.page && locked.indexOf(n.page) < 0));
-  return {top, board, work, section: titles[0] || "Dashboards", workTitle: titles[1] || "Workspace",
-    flat: top.concat([board], work)};
+  // The practice group (Front desk, Diary, Patients, Clinical ops, Growth, Finance) sits between
+  // Dashboards and Workspace. Its pages come from src/logic/dental/store.ts (PRACTICE_PAGES).
+  const practice = PRACTICE_PAGES.map(p => ({page:p.page, label:p.label, icon:"", d:p.icon}));
+  const plocked = practice.map(p => p.page);
+  const work = WORK.map(pick).concat(NAV_RAW.filter(n => n.page && locked.indexOf(n.page) < 0 && plocked.indexOf(n.page) < 0));
+  return {top, board, practice, work, section: titles[0] || "Dashboards", practiceTitle: "Practice", workTitle: titles[1] || "Workspace",
+    flat: top.concat([board], practice, work)};
 })();
+/* Practice pages whose tabs nest in the rail. The tab lives in the dental store's ui (key). */
+const PRACTICE_TABS = {
+  FrontDesk: {key:"frontdesk", tabs:[["enquiries","Enquiries"],["today","Check-in and out"]]},
+  Diary: {key:"diary", tabs:[["day","Day"],["week","Week"],["waitlist","Waitlist"],["rules","Booking rules"]]},
+  Clinical: {key:"clinical", tabs:[["today","Today's list"],["playbooks","Procedure playbooks"],["improvement","Improvement"]]},
+  Growth: {key:"growth", tabs:[["funnel","Funnel"],["recalls","Recalls"],["reviews","Review requests"]]},
+  Finance: {key:"finance", tabs:[["today","Today"],["invoices","Invoices and balances"],["close","Daily close"]]},
+};
+const IS_PRACTICE = (p) => PRACTICE_PAGES.some(x => x.page === p);
+/* Template approvals and inbox items whose truth lives in the practice store. */
+const DENTAL_APPROVALS = ["a-sop","a-recall","a-close","a-policy"];
+const DENTAL_ITEMS = ["slot","sop","close","recall"];
 
 /* All state and behaviour for Pulse. renderVals() returns the flat object the views render from. */
 export default class PulseLogic extends DCLogic {
-  state = { w: typeof window === "undefined" ? 1440 : window.innerWidth, theme:"harbour", page:"Home", draft:"", query:"", thread:[], typed:0, paletteOpen:false, showNotifs:false, palScope:"All", palSel:0, palRecent:["Dunne & Sons Ltd","Credit Control"],
+  state = { w: typeof window === "undefined" ? 1440 : window.innerWidth, theme:"harbour", page:"Home", draft:"", query:"", thread:[], typed:0, paletteOpen:false, showNotifs:false, palScope:"All", palSel:0, palRecent:["Róisín Gallagher","Front Desk & Booking"],
             done:{}, resolved:{}, approved:{}, inboxFilter:"All", approvalFilter:"Awaiting you", open:null, range:"30d",
             workDoc:null, workDocTab:"work",
             queue:"mine", recordTab:"Overview", record:"person", hovered:null, hoverLabel:"", hoverHint:"", hoverTop:0,
@@ -110,20 +131,20 @@ export default class PulseLogic extends DCLogic {
             adminOpen:null, adminFlags:{}, adminGroup:null,
             actPaused:false, actHover:null, actKpi:"all", actQuery:"", actOpen:null, actTick:0,
             recSection:"ontology", recAsk:"", treeOpen:true, treeExpanded:{}, treeFile:"fl-1", treeQuery:"",
-            ontoNode:"Organisation", ontoHover:null, ontoLayout:"Force",
+            ontoNode:"Patient", ontoHover:null, ontoLayout:"Force",
             newRecOpen:false, newRecName:"", newRecTemplate:"Field sheet", newRecCat:"All", addedRecords:[],
             opsFilter:"all", opsOff:{}, opsOpen:null, opsScope:"week", opsDay:26, opsOrder:null, opsDrag:null,
             opsBuilderOpen:false, opsBuilderMode:"workflow", builderText:"", builderGenerated:false,
-            railOpen:true, barOpen:true, chatRailPinned:false, widgetEdit:false, widgets:["brief","inbox","work","activity"],
-            kpiEdit:false, kpiKeys:["revenue","cash","overdue","margin"],
+            railOpen:true, barOpen:true, chatRailPinned:false, widgetEdit:false, widgets:["today","inbox","brief","activity"],
+            kpiEdit:false, kpiKeys:["chair","collected","missed","deposits"],
             aspect:"overview", filterMenuOpen:false, customFilter:"", extraFilters:[],
             workWidget:"queue", miniOpen:false, miniThread:[], miniDraft:"", miniTab:"chat", miniTone:"plain", miniWorkOpen:"tasks",
-            agents:AGENT_DEFS, agentId:"briefing", groupNames:{}, agentQuery:"", agentDraft:"", agentExtra:{},
+            agents:AGENT_DEFS, agentId:"coo", groupNames:{}, agentQuery:"", agentDraft:"", agentExtra:{},
             builderOpen:false, builderMode:"new", trained:false, training:false, trainPhase:0,
             briefThread:[], briefDraft:"", briefPicks:{},
             briefingDone:{}, briefingAutoplay:false,
             agentSpec:{name:"", shape:"crown-pebble", tint:"#191c1f", persona:"", personality:"Straight-talking",
-                   answer:"Short answers", context:["Organisations","Tasks"], skills:["Search records","Summarise activity"], tasks:[]} };
+                   answer:"Short answers", context:["Patients","Appointments"], skills:["Search records","Summarise activity"], tasks:[]} };
 
   /* One event per stream on its own cadence, so the three columns never move in
      lockstep. A hovered column and a paused view are both simply skipped. */
@@ -1032,7 +1053,7 @@ export default class PulseLogic extends DCLogic {
       if (asked < BRIEF_QUESTIONS.length){
         thread.push({kind:"msg", role:"agent",
           text: asked === 0
-            ? "\u201c" + text + "\u201d — I can do that. First, what should it cover?"
+            ? "\u201c" + text + "\u201d. I can do that. First, what should it cover?"
             : "Noted. One more: when should it land?"});
         thread.push({kind:"card", q:asked, done:false});
       } else {
@@ -1123,7 +1144,8 @@ export default class PulseLogic extends DCLogic {
     return "You are " + (s.agentSpec.name || "this agent") + " inside Pulse.\n"
       + "Voice: " + s.agentSpec.personality.toLowerCase() + ". " + s.agentSpec.answer.toLowerCase() + ".\n"
       + "You read the whole ontology through registered tools only, filtered by the grants of whoever is asking.\n"
-      + "This client says merchant, not organisation, and job, not task. Money is in euro.\n"
+      + "This practice says patient, not customer, and visit, not job. Money is in euro. Every record here is synthetic.\n"
+      + "Never make a clinical decision. Anything clinical goes to a clinician.\n"
       + "Never act on anything with an effect. Propose it and wait for a yes.";
   }
   sendTune(){
@@ -1133,7 +1155,7 @@ export default class PulseLogic extends DCLogic {
       tuneDraft:"",
       tuneThread: (prev.tuneThread || []).concat([
         {role:"you", text},
-        {role:"agent", text:"Done — I pinned that to my prompt. It takes effect on the next run."}
+        {role:"agent", text:"Done. I pinned that to my prompt. It takes effect on the next run."}
       ]),
       sysPrompt: this.systemPrompt(prev) + "\n" + text
     }));
@@ -1159,7 +1181,47 @@ export default class PulseLogic extends DCLogic {
     this.setState({paletteOpen:true, showNotifs:false, query:"", palSel:0, palScope:"All"});
   }
 
+  /* The practice store is the source of truth for the dental flows; the shell's inbox
+     and approvals mirror it, and acting in the shell runs the real practice action. */
+  syncDental(){
+    const d = getDental();
+    const dA = templateApproved(d), dR = templateResolved(d);
+    this.setState(p => {
+      const approved = Object.assign({}, p.approved), resolved = Object.assign({}, p.resolved);
+      DENTAL_APPROVALS.forEach(k => { if (dA[k]) approved[k] = true; else delete approved[k]; });
+      DENTAL_ITEMS.forEach(k => { if (dR[k]) resolved[k] = true; else delete resolved[k]; });
+      this._seenA = approved; this._seenR = resolved;
+      const route = p.page === "Agents" && p.agentsTab === "approvals" ? "Approvals" : p.page;
+      return Object.assign({approved, resolved, dentalRole: d.role}, dentalCanOpen(d.role, route) ? {} : {page:"Home", open:null});
+    });
+  }
+  componentDidUpdate(){
+    const st = this.state, seenA = this._seenA || {}, seenR = this._seenR || {};
+    const newA = DENTAL_APPROVALS.filter(k => st.approved[k] && !seenA[k]);
+    const newR = DENTAL_ITEMS.filter(k => st.resolved[k] && !seenR[k]);
+    this._seenA = Object.assign({}, st.approved); this._seenR = Object.assign({}, st.resolved);
+    if (!newA.length && !newR.length) return;
+    newA.forEach(k => approveFromShell(k));
+    newR.forEach(k => resolveFromShell(k));
+    this.syncDental();
+  }
   componentDidMount(){
+    dentalBridge.go = (page, extra) => this.go(page, extra);
+    dentalBridge.ask = (q) => this.ask(q);
+    dentalBridge.addTask = (t) => this.setState(p => ({addedTasks: [{id:t.id, title:t.title, status:"Not started", priority:t.priority,
+      who: t.owner, due: t.due, late:false, client: t.client, day: t.due, mins:"Mins", view:"All tasks"}].concat(p.addedTasks)}));
+    dentalBridge.event = (e) => {
+      if (!this.feeds) return;
+      const id = e.agent ? "ai" : /sync|deposit|payment|close|kpi|invoice/.test(e.kind) ? "data" : "people";
+      const def = STREAM_DEFS.find(x => x.id === id);
+      if (!def) return;
+      const pt = e.patientId ? dentalPatient(getDental(), e.patientId) : null;
+      const list = this.feeds[id];
+      list.unshift(this.mkEvent(def, [e.title, e.detail || "", e.actor, pt ? pt.name : (e.ref || ""), e.source || "Pulse", "completed"]));
+      if (list.length > 7) list.pop();
+    };
+    this._dentalOff = subscribeDental(() => this.syncDental());
+    this.syncDental();
     this.seedActivity();
     if (this.state.page === "Dashboard") this.startKpiCount();
     this._actTimer = setInterval(() => { if (this.state.page === "Activity") this.tickActivity(); }, 700);
@@ -1212,7 +1274,7 @@ export default class PulseLogic extends DCLogic {
     };
     window.addEventListener("paste", this._paste);
   }
-  componentWillUnmount(){ window.removeEventListener("paste", this._paste); window.removeEventListener("resize", this._resize); window.removeEventListener("keydown", this._key); clearInterval(this._t); clearInterval(this._clockTimer); cancelAnimationFrame(this._raf); clearInterval(this._fallback); clearInterval(this._actTimer); clearInterval(this._kpiTimer); }
+  componentWillUnmount(){ if (this._dentalOff) this._dentalOff(); window.removeEventListener("paste", this._paste); window.removeEventListener("resize", this._resize); window.removeEventListener("keydown", this._key); clearInterval(this._t); clearInterval(this._clockTimer); cancelAnimationFrame(this._raf); clearInterval(this._fallback); clearInterval(this._actTimer); clearInterval(this._kpiTimer); }
 
   ask(q){
     const a = pickAnswer(q);
@@ -1236,6 +1298,13 @@ export default class PulseLogic extends DCLogic {
      same update (a Records or Work tab, say). */
   go(page, extra){
     const st = this.state;
+    if (!dentalCanOpen(getDental().role, page)) return;
+    if (extra && extra.practiceTab !== undefined){
+      const pt = PRACTICE_TABS[page];
+      if (pt) setDentalUi({[pt.key]: extra.practiceTab});
+      extra = Object.assign({}, extra);
+      delete extra.practiceTab;
+    }
     const route = (p, tab) => p === "Agents" && tab === "approvals" ? "Approvals" : p;
     const order = NAV.flat.map(n => n.page).concat(["Settings"]);
     const from = order.indexOf(route(st.page, st.agentsTab)), to = order.indexOf(page);
@@ -1296,7 +1365,7 @@ export default class PulseLogic extends DCLogic {
     this.setState(prev => {
       const extra = (prev.agentExtra[id] || []).concat([
         {kind:"user", text:q},
-        {kind:"agent", text:"on it. i'll come back when there's something to decide — nothing that changes a record goes through without your yes."}
+        {kind:"agent", text:"on it. i'll come back when there's something to decide. nothing that changes a record goes through without your yes."}
       ]);
       return {agentExtra: Object.assign({}, prev.agentExtra, {[id]: extra}), agentDraft:""};
     });
@@ -1638,14 +1707,14 @@ export default class PulseLogic extends DCLogic {
 
     const BUILDER_COPY = {
       workflow: {title:"Create a workflow", hint:"PLAIN ENGLISH FIRST",
-        placeholder:"Every Friday, review all open deals. Flag anything inactive for 10 days and prepare a summary for management.",
-        examples:["Chase quotes nobody replied to","Warn me before a certificate lapses"], save:"Create workflow"},
+        placeholder:"Every Friday, list the new patient enquiries nobody replied to and draft a first reply for reception to approve.",
+        examples:["Remind reception about unpaid deposits","Flag a gap in tomorrow's diary"], save:"Create workflow"},
       schedule: {title:"Schedule a task", hint:"RECURRING WORK",
-        placeholder:"Every Thursday at 9am, check stock against this week's jobs and raise the order lines.",
-        examples:["Monthly VAT return reminder","Weekly van checks"], save:"Schedule it"},
+        placeholder:"Every Thursday at 9am, check next week's lab work is back before the fit appointments.",
+        examples:["Monthly VAT return reminder","Weekly sterilisation log check"], save:"Schedule it"},
       teach: {title:"Teach an agent", hint:"A NEW ROUTINE FOR AN AGENT",
-        placeholder:"When an invoice goes past 60 days, tell me what changed about how that customer pays before you draft anything.",
-        examples:["Watch payment behaviour","Summarise the week for management"], save:"Teach it"}
+        placeholder:"When a patient misses two visits in a row, tell me what they have in common before you draft anything.",
+        examples:["Watch missed appointments","Summarise the week for the practice manager"], save:"Teach it"}
     }[st.opsBuilderMode] || {title:"Create a workflow", hint:"PLAIN ENGLISH FIRST", placeholder:"Describe what should happen.", examples:[], save:"Create"};
 
     const builderModel = {
@@ -1653,7 +1722,7 @@ export default class PulseLogic extends DCLogic {
       placeholder:BUILDER_COPY.placeholder, saveLabel:BUILDER_COPY.save,
       text: st.builderText, generated: st.builderGenerated,
       generateLabel: st.builderGenerated ? "Rebuild from the description" : "Build it",
-      footer: st.builderGenerated ? "Steps with effects always wait for your yes" : "Describe the outcome — Pulse works out the steps",
+      footer: st.builderGenerated ? "Steps with effects always wait for your yes" : "Describe the outcome and Pulse works out the steps",
       examples: BUILDER_COPY.examples.map(e => ({label:e, use: () => this.setState({builderText:e, builderGenerated:false})})),
       setText: (e) => this.setState({builderText:e.target.value}),
       generate: () => this.setState({builderGenerated:true}),
@@ -1665,7 +1734,7 @@ export default class PulseLogic extends DCLogic {
         ["CONDITION", "Skip deals already marked won or lost", "", "var(--border)", "var(--faint)"],
         ["ACTION", "Flag each one and write a management summary", "", "var(--border)", "var(--faint)"],
         ["AGENT", "Sales Agent", "It already has the deal context", "var(--border)", "var(--faint)"],
-        ["APPROVAL", "None — nothing leaves Pulse", "Add one if you want it emailed out", "var(--warn-soft)", AMBER],
+        ["APPROVAL", "None, nothing leaves Pulse", "Add one if you want it emailed out", "var(--warn-soft)", AMBER],
         ["SAFEGUARD", "Tries again by itself, then tells Operations", "", "var(--border)", "var(--faint)"],
         ["NOTIFY", "Post to Home and the management group", "", "var(--border)", "var(--faint)"]
       ].map(b => ({label:b[0], value:b[1], note:b[2], border:b[3], labelColor:b[4], edit: () => {}}))
@@ -1716,13 +1785,13 @@ export default class PulseLogic extends DCLogic {
 
     const HERO = {
       contacts:{eyebrow:"CONTACTS · " + CONTACTS.length + " ON FILE", title:"Everyone you deal with",
-        blurb:"Staff and external in one place. Ask in your own words — it matches on name, role, organisation and tag.",
-        placeholder:"Try “buyers in Cork”, “installers”, “on stop”…", kind:"KEYWORD", scroll:"SCROLL FOR THE FULL LIST",
-        suggestions:["on stop","installer","Casey","supplier"]},
+        blurb:"Staff, synthetic patients and suppliers in one place. Ask in your own words: it matches on name, role, organisation and tag.",
+        placeholder:"Try “nurses”, “waitlist”, “lab”…", kind:"KEYWORD", scroll:"SCROLL FOR THE FULL LIST",
+        suggestions:["staff","patient","supplier","Kavanagh"]},
       files:{eyebrow:"FILES · " + FILE_TREE.filter(r => r.type === "file").length + " DOCUMENTS",
-        title:"Everything on record", blurb:"Contracts, certificates and invoices. Indexed pages are the ones Helios can read from.",
+        title:"Everything on record", blurb:"SOPs, policies, forms and receipts. Indexed pages are the ones Helios can read from.",
         placeholder:"Search inside every document…", kind:"FULL TEXT", scroll:"SCROLL FOR THE VIEWER",
-        suggestions:["credit","expiry","framework","invoice"]},
+        suggestions:["SOP-003","deposit","recall","CASH-050"]},
       ontology:{eyebrow:"ONTOLOGY", title:"Ontology", blurb:recSec.blurb,
         placeholder:"", kind:"", scroll:"", suggestions:[]}
     }[recSec.id] || {eyebrow:"RECORDS", title:recSec.label, blurb:"", placeholder:"", kind:"", scroll:"", suggestions:[]};
@@ -1750,7 +1819,7 @@ export default class PulseLogic extends DCLogic {
       askAnswer: recSec.id === "files"
         ? (fileHits ? fileHits + " of " + FILE_TREE.filter(r => r.type === "file").length + " documents contain that" : "No document contains that")
         : (matchedContacts.length
-          ? matchedContacts.length + " of " + CONTACTS.length + " match — on name, role, organisation and tag"
+          ? matchedContacts.length + " of " + CONTACTS.length + " match, on name, role, organisation and tag"
           : "Nothing matched. It searches name, role, organisation and tag only."),
       askTerms,
       askSuggestions: HERO.suggestions.map(s => ({label:s,
@@ -1758,7 +1827,7 @@ export default class PulseLogic extends DCLogic {
       contactCols: ["Name","Role","Email","Organisation","Tag"],
       tableCaption: askTerms.length
         ? "Filtered by " + askTerms.map(t => "“" + t + "”").join(" or ")
-        : "Staff, customers and suppliers as one set of records.",
+        : "Staff, synthetic patients and suppliers as one set of records.",
       tableBadge: matchedContacts.length + " / " + CONTACTS.length,
       tableFooter: "Showing " + matchedContacts.length + " of " + CONTACTS.length + " contacts",
       contactsEmpty: matchedContacts.length === 0,
@@ -1977,11 +2046,11 @@ export default class PulseLogic extends DCLogic {
     };
 
     const adminModel = {
-      company: "Kilbride Group",
+      company: "the practice",
       urgent: [
-        ["3", "employees awaiting access", AMBER, "var(--warn-soft)", "people"],
-        ["74", "duplicate records", AMBER, "var(--warn-soft)", "health"],
-        ["2", "security recommendations", AMBER, "var(--warn-soft)", "security"]
+        ["1", "person awaiting access", AMBER, "var(--warn-soft)", "people"],
+        ["1", "possible duplicate patient", AMBER, "var(--warn-soft)", "health"],
+        ["1", "system access to verify", AMBER, "var(--warn-soft)", "integrations"]
       ].map(u => ({count:u[0], label:u[1], dot:u[2], border:u[3],
         go: () => this.setState({adminOpen:u[4]})})),
       panelAnim: "animation:" + ((st.adminTick || 0) ? "panelSwapB" : "panelSwapA")
@@ -2119,7 +2188,7 @@ export default class PulseLogic extends DCLogic {
       .filter(e => { const k = e.title + "|" + e.actor + "|" + e.rel; if (seenTri[k]) return false; seenTri[k] = 1; return true; })
       .sort((a, b) => a.at - b.at);
     const WHY = {
-      failed: ["Nothing was lost — the work is queued and posts on reconnect.", "Retry", "Open the connection"],
+      failed: ["Nothing was lost: the work is queued and posts on reconnect.", "Retry", "Open the connection"],
       awaiting: ["Drafted and parked. It only moves when you say yes.", "Review and decide", "Open the record"]
     };
     const triageGroups = [
@@ -2184,13 +2253,13 @@ export default class PulseLogic extends DCLogic {
         : attentionLens
           ? "Everything parked waiting on your decision, oldest first. Nothing moves until you say yes."
           : peopleLens
-            ? "42 of 48 staff have used Pulse today. Every edit, approval and decision below is written against the person who made it."
-            : "Data arriving, people acting and agents working — then the audit trail underneath.",
+            ? "6 of 8 staff have used Pulse today. Every edit, approval and decision below is written against the person who made it."
+            : "Data arriving, people acting and agents working, with the audit trail underneath.",
       peopleKpis: [
-        ["Active today", "42 of 48", "signed in and working", LIME],
-        ["Decisions made", "27", "approvals and sign-offs", GREEN],
-        ["Waiting on someone", "5", "parked on a person", AMBER],
-        ["Records touched", "184", "edits written to the spine", "#6ad0f0"]
+        ["Active today", "6 of 8", "signed in and working", LIME],
+        ["Decisions made", "9", "approvals and sign-offs", GREEN],
+        ["Waiting on someone", "3", "parked on a person", AMBER],
+        ["Records touched", "46", "edits written to the spine", "#6ad0f0"]
       ].map((k, ki) => ({label:k[0], value:k[1], hint:k[2], dot:k[3],
         valueColor: k[3] === RED || k[3] === AMBER ? k[3] : INK,
         style: "padding:15px 17px 17px;border-radius:var(--card-r,18px);text-align:left;background:var(--surface);border:1px solid var(--border);"
@@ -2201,14 +2270,14 @@ export default class PulseLogic extends DCLogic {
       attentionKpis: [
         ["Awaiting your yes", String(attentionItems.filter(e => e.status === "awaiting").length), "drafted, never sent", AMBER],
         ["Oldest wait", attentionItems.length ? shortAgo(attentionItems[0].at) : "—", "since it was raised", "#6ad0f0"],
-        ["Decided today", "27", "approvals and sign-offs", GREEN],
-        ["Handled without you", "212", "closed by agents today", LIME]
+        ["Decided today", "9", "approvals and sign-offs", GREEN],
+        ["Handled without you", "31", "closed by agents today", LIME]
       ].map((k, ki) => ({label:k[0], value:k[1], hint:k[2], dot:k[3],
         valueColor: k[3] === RED || k[3] === AMBER ? k[3] : INK,
         style: "padding:15px 17px 17px;border-radius:var(--card-r,18px);text-align:left;background:var(--surface);border:1px solid var(--border);"
           + "backdrop-filter:blur(20px);animation:springIn .5s var(--ease) " + (ki * 70) + "ms both"})),
       agentKpis: [
-        ["Actions today", "318", "through granted tools", LIME],
+        ["Actions today", "64", "through granted tools", LIME],
         ["Working now", String(solo.filter(a => a.state === "working" || a.state === "thinking").length) + " of " + solo.length, "the rest are idle", "#6ad0f0"],
         ["Waiting on your yes", String(solo.filter(a => a.state === "waiting").length), "drafted, never sent", AMBER],
         ["Up to date", String(solo.filter(a => a.state === "complete" || a.state === "idle").length), "nothing left to do", GREEN]
@@ -2226,10 +2295,10 @@ export default class PulseLogic extends DCLogic {
         + (st.actPaused ? "background:var(--accent);border:1px solid var(--accent);color:var(--on-accent)"
                         : "background:var(--chip);border:1px solid var(--chip-border);color:var(--body)"),
       kpis: [
-        ["Events today", "1,284", "all", "across every source", LIME],
-        ["Employees active", "42", "people", "of 48 with access", "#f0c04b"],
-        ["AI actions", "318", "ai", "by " + solo.length + " installed agents", "#6ad0f0"],
-        ["Need your yes", "7", "attention", "drafted and waiting on you", AMBER]
+        ["Events today", "212", "all", "across every source", LIME],
+        ["Employees active", "6", "people", "of 8 with access", "#f0c04b"],
+        ["AI actions", "64", "ai", "by " + solo.length + " installed agents", "#6ad0f0"],
+        ["Need your yes", String(openKeys.length), "attention", "drafted and waiting on you", AMBER]
       ].map((k, ki) => {
         const on = st.actKpi === k[2];
         return {label:k[0], value:k[1], hint:k[3], dot:k[4],
@@ -2309,9 +2378,9 @@ export default class PulseLogic extends DCLogic {
             {k:"WHEN", v: new Date(openEvent.at).toLocaleTimeString("en-IE")},
             {k:"EVENT ID", v: openEvent.id.toUpperCase()}],
           hasDiff: openEvent.stream === "people" || openEvent.stream === "data",
-          diff: [{field:"Status", before:"active", after:"on stop"},
-            {field:"Credit limit", before:"€20,000", after:"€20,000"},
-            {field:"Billing email", before:"—", after:"accounts@dunneandsons.ie"}],
+          diff: [{field:"Status", before:"new", after:"booked"},
+            {field:"Contact preference", before:"Not set", after:"Text"},
+            {field:"Deposit", before:"Not requested", after:"€20 requested"}],
           related: [openEvent.rel, openEvent.actor, openEvent.src],
           audit: "Written to the event log · immutable · " + openEvent.id.toUpperCase(),
           canUndo: openEvent.stream === "people" && openEvent.status === "completed"};
@@ -2357,7 +2426,7 @@ export default class PulseLogic extends DCLogic {
       fromLabel: ontoSearchRes ? ontoSearchRes.from : "", toLabel: ontoSearchRes ? ontoSearchRes.to : "",
       hopsLabel: ontoSearchRes && ontoSearchRes.hops != null ? ontoSearchRes.hops + " hop" + (ontoSearchRes.hops === 1 ? "" : "s") + " between records" : "",
       connectedLabel: ontoSearchRes && ontoSearchRes.connected
-        ? (ontoSearchRes.connected.length ? "Also connected to " + ontoSearchRes.connected.join(", ") : "No other clusters reached this time — try again")
+        ? (ontoSearchRes.connected.length ? "Also connected to " + ontoSearchRes.connected.join(", ") : "No other clusters reached this time. Try again")
         : ""
     };
 
@@ -2451,7 +2520,7 @@ export default class PulseLogic extends DCLogic {
     };
 
     const areaDef = ASPECT_DEFS.find(x => x.id === st.aspect);
-    const areaLabel = st.aspect === "overview" ? NAV.board.label : areaDef ? areaDef.label : st.aspect;
+    const areaLabel = st.aspect === "overview" ? NAV.board.label : st.aspect === "performance" ? "Practice performance" : areaDef ? areaDef.label : st.aspect;
     const chip = (on) => "height:31px;padding:0 14px;border-radius:var(--r-ctl,9px);cursor:pointer;font-size:12.5px;white-space:nowrap;"
       + "transition:background .2s var(--ease),border-color .2s var(--ease),color .2s var(--ease),transform .18s var(--ease);"
       + (on ? "background:var(--accent-faint);border:1px solid var(--accent-line);color:var(--ink)"
@@ -2488,14 +2557,14 @@ export default class PulseLogic extends DCLogic {
       + (active ? "background:var(--pill-bg);color:var(--pill-ink);font-weight:500;box-shadow:0 2px 5px rgba(0,0,0,.34),0 6px 16px rgba(0,0,0,.22),inset 0 1px 0 rgba(255,255,255,.5);" : "background:none;color:var(--dim)");
 
     const TASKS = [
-      {id:"t1", title:"Chase INV-10428 — Dunne & Sons", due:"09:30", who:"AN", queue:["mine","overdue"], subject:"Dunne & Sons Ltd", priority:"high", late:true},
-      {id:"t2", title:"Reassign Van 04 jobs off Ballincollig", due:"11:00", who:"MK", queue:["mine","overdue"], subject:"Ballincollig depot", priority:"high", late:true},
-      {id:"t3", title:"Approve purchase order PO-4471", due:"12:00", who:"MK", queue:["mine"], subject:"PO-4471", priority:"normal"},
-      {id:"t4", title:"Call Casey Builders about Thursday", due:"14:00", who:"TW", queue:["mine","team"], subject:"Casey Builders", priority:"normal"},
-      {id:"t5", title:"Sign off August counter stocktake", due:"16:30", who:"SB", queue:["team"], subject:"Head office", priority:"low"},
-      {id:"t6", title:"Assign installer to Thursday depot visit", due:"Tomorrow", who:"—", queue:["unassigned","upcoming"], subject:"site-visits.visit", priority:"high"},
-      {id:"t7", title:"VAT return — August", due:"Fri", who:"AN", queue:["team","upcoming"], subject:"Head office", priority:"normal"},
-      {id:"t8", title:"Ballincollig lease decision", due:"Thu", who:"MK", queue:["mine","upcoming"], subject:"Ballincollig depot", priority:"high"}
+      {id:"t1", title:"Offer 14:15 to Róisín Gallagher", due:"10:00", who:"EF", queue:["team"], subject:"REL-01", priority:"high"},
+      {id:"t2", title:"Post CASH-050 to Friday's close", due:"12:00", who:"DO", queue:["mine"], subject:"DC-2026-11-27", priority:"high"},
+      {id:"t3", title:"Publish SOP-003 v1.3", due:"Today", who:"DO", queue:["mine"], subject:"SOP-003", priority:"normal"},
+      {id:"t4", title:"Approve 8 recall reminders", due:"Today", who:"DO", queue:["mine"], subject:"Recalls", priority:"normal"},
+      {id:"t5", title:"Chase 3 deposit links", due:"13:00", who:"EF", queue:["team"], subject:"Deposits", priority:"normal"},
+      {id:"t6", title:"Call Dermot Lyons back", due:"10:30", who:"SK", queue:["team"], subject:"ENQ-062", priority:"high"},
+      {id:"t7", title:"Reply to Laoise Kenny about whitening", due:"Tomorrow", who:"", queue:["unassigned","upcoming"], subject:"Enquiry", priority:"normal"},
+      {id:"t8", title:"Ask Coincidental about API access", due:"Thu", who:"AM", queue:["team","upcoming"], subject:"Systems", priority:"normal"}
     ];
     const decorateTask = (t) => {
       const done = !!st.done[t.id];
@@ -2528,84 +2597,68 @@ export default class PulseLogic extends DCLogic {
     }));
     const queueTasks = (st.queue === "all" ? TASKS : TASKS.filter(t => t.queue.includes(st.queue))).map(decorateTask);
 
-    const APPROVALS = [
-      {id:"a1", title:"Purchase order PO-4471 — €14,280", subject:"Munster Plumbing Supplies · raised by Aoife Nolan", age:"18m", status:"awaiting you",
-       steps:[{who:"Aoife Nolan",state:"raised 08:54",dot:GREEN},{who:"Martin Kilbride",state:"pending",dot:AMBER}],
-       work:{kind:"table", label:"PURCHASE ORDER", viewLabel:"View order",
-         headline:"PO-4471 · Munster Plumbing Supplies", sub:"Delivery Thursday 18 Sep · terms 30 days",
-         cols:["Line","Qty","Unit","Total"], align:["left","right","right","right"],
-         rows:[["22mm copper tube — 3m","240","€38.40","€9,216.00"],
-               ["Compression elbow 22mm","400","€4.10","€1,640.00"],
-               ["Solder ring coupler 22mm","600","€2.85","€1,710.00"],
-               ["Flux paste 350g","60","€28.57","€1,714.00"]],
-         totals:[["Net","€14,280.00"],["VAT 23% (reverse charge)","€0.00"],["Payable","€14,280.00"]],
-         thinking:[["Checked stock levels","All four lines are below reorder point"],
-                   ["Matched pricing","Unit prices equal the June supplier agreement"],
-                   ["Checked commitments","Three lines are committed to Thursday's jobs"],
-                   ["Checked threshold","€4,280 over Martin's sign-off limit, so it routed here"]],
-         tools:[["records.read","read"],["invoices.read","read"],["approvals.route","write"]],
-         risk:"No alternative supplier quote on file. Last price change was 14 June."}},
-      {id:"a2", title:"Credit limit increase — Casey Builders", subject:"€10,000 → €18,000 · raised by Niamh Cronin", age:"Yesterday", status:"awaiting you",
-       steps:[{who:"Niamh Cronin",state:"raised 16:02",dot:GREEN},{who:"Aoife Nolan",state:"approved 16:40",dot:GREEN},{who:"Martin Kilbride",state:"pending",dot:AMBER}],
-       work:{kind:"diff", label:"RECORD CHANGE", viewLabel:"View change",
-         headline:"Casey Builders Ltd · account CB-0142", sub:"Three fields change on approval, one unchanged",
-         diff:[["Credit limit","€10,000","€18,000"],["Terms","30 days","45 days"],["Risk band","B","B"],["Reviewed","14 Mar 2026","Today"]],
-         thinking:[["Read payment history","24 invoices, 22 paid on time, average 27 days"],
-                   ["Checked exposure","Current balance €7,400 — 74% of the existing limit"],
-                   ["Checked open work","€21k of quoted work would be blocked by the current limit"],
-                   ["Checked policy","Increases above €15,000 need your decision"]],
-         tools:[["records.read","read"],["invoices.read","read"],["records.update","write"]],
-         risk:"One late payment in February, 19 days over. Cleared in full."}},
-      {id:"a4", title:"Proposal — Ballincollig retrofit €62,400", subject:"Drafted by Helios · raised by Niamh Cronin", age:"3h", status:"awaiting you",
-       steps:[{who:"Niamh Cronin",state:"raised 06:10",dot:GREEN},{who:"Martin Kilbride",state:"pending",dot:AMBER}],
-       work:{kind:"doc", label:"PROPOSAL · 4 PAGES", viewLabel:"Read proposal",
-         headline:"Heating retrofit — Ballincollig depot", sub:"Prepared for Casey Builders Ltd · valid 30 days",
-         doc:[["Scope","Replace the depot's two oil boilers with a cascaded air-source system, re-balance the existing circuit and fit weather compensation controls. Work is phased over two weekends so the yard keeps running."],
-              ["Approach","Week one strips the plant room and lands the new units on the existing plinth. Week two commissions the cascade and hands over with a 12-month monitoring window."],
-              ["Commercials","€62,400 fixed price, 30% on order, 40% on plant delivery, 30% on handover. Excludes making good to the render."],
-              ["Why us","We hold the maintenance contract on the Glanmire site and carry the same plant in stock, so lead time is three weeks rather than nine."]],
-         totals:[["Plant","€38,900.00"],["Labour","€18,100.00"],["Controls and commissioning","€5,400.00"],["Total","€62,400.00"]],
-         thinking:[["Pulled the site record","Two oil boilers, 2009, last serviced March"],
-                   ["Priced from live stock","Plant is in stock at the Cork branch"],
-                   ["Reused past wording","Lifted scope language from the Glanmire proposal you approved"],
-                   ["Left a gap","No allowance for asbestos survey — flagged below"]],
-         tools:[["records.read","read"],["files.read","read"],["email.send","external"]],
-         risk:"No asbestos survey allowance. If the plant room needs one, add roughly €1,200."}},
-      {id:"a5", title:"Payment run — 14 suppliers €48,920", subject:"Scheduled by Cash Watch · Friday 19 Sep", age:"1h", status:"awaiting you",
-       steps:[{who:"Cash Watch",state:"proposed 09:40",dot:GREEN},{who:"Martin Kilbride",state:"pending",dot:AMBER}],
-       work:{kind:"table", label:"PAYMENT RUN", viewLabel:"View run",
-         headline:"Run PR-0238 · 14 payments", sub:"Leaves the AIB current account on Friday 19 Sep",
-         cols:["Supplier","Due","Invoices","Amount"], align:["left","left","right","right"],
-         rows:[["Munster Plumbing Supplies","19 Sep","3","€18,240.00"],
-               ["Tyrrell Insulation","19 Sep","1","€9,110.00"],
-               ["Kelleher Haulage","20 Sep","4","€7,480.00"],
-               ["Cork Electrical Wholesale","19 Sep","2","€6,300.00"],
-               ["10 others","19–24 Sep","11","€7,790.00"]],
-         totals:[["Run total","€48,920.00"],["Account balance after","€61,380.00"],["Held back","€2,410.00"]],
-         thinking:[["Read the ledger","31 invoices due inside seven days"],
-                   ["Held two back","Tyrrell credit note unresolved, Dineen job in dispute"],
-                   ["Checked the balance","Run leaves €61,380, above your €50k floor"],
-                   ["Checked mandates","All 14 have current SEPA mandates on file"]],
-         tools:[["invoices.read","read"],["payments.read","read"],["bank.payment.create","external"]],
-         risk:"Two invoices held back total €2,410. They will age past 60 days if not paid next run."}},
-      {id:"a3", title:"Write-off — INV-10233 €412", subject:"Glanmire Mechanical · raised by Aoife Nolan", age:"2 days", status:"approved",
-       steps:[{who:"Aoife Nolan",state:"raised",dot:GREEN},{who:"Martin Kilbride",state:"approved",dot:GREEN}],
-       work:{kind:"diff", label:"WRITE-OFF", viewLabel:"View write-off",
-         headline:"INV-10233 · Glanmire Mechanical", sub:"Two fields change on approval",
-         diff:[["Status","Past due 94 days","Written off"],["Balance","€412.00","€0.00"]],
-         thinking:[["Checked the age","94 days past due, three chases sent"],
-                   ["Checked the account","Company dissolved 12 August"],
-                   ["Checked the amount","Below your €500 write-off threshold"]],
-         tools:[["invoices.read","read"],["invoices.update","write"]],
-         risk:"None. The counterparty no longer exists."}}
+    const APPROVALS_SEED = [
+      {id:"a-sop", title:"Publish SOP-003 v1.3 (new patient exam)", subject:"Recall review becomes required · raised by Aoife Malone", age:"3 days", status:"awaiting you",
+       steps:[{who:"Aoife Malone",state:"raised Fri 16:10",dot:GREEN},{who:OWNER.name,state:"pending",dot:AMBER}],
+       work:{kind:"diff", label:"SOP CHANGE", viewLabel:"View change",
+         headline:"SOP-003 New patient examination · v1.2 to v1.3", sub:"Two steps change, the rest stay as they are",
+         diff:[["Recall review","Optional, after the visit","Required, before handoff"],["Recall date at checkout","Not a step","Required, reception"],["Required steps","5","7"],["Live version","v1.2","v1.3"]],
+         thinking:[["Read the exceptions","Recall review skipped on 4 of 23 new patient visits in 30 days"],
+                   ["Checked the effect","4 patients left with no recall date"],
+                   ["Checked who it touches","Clinicians and reception; nurses' steps are unchanged"],
+                   ["Checked the source","Raised from exception EXC-014, drafted by Aoife on Friday"]],
+         tools:[["sops.read","read"],["visits.read","read"],["sops.publish","write"]],
+         risk:"Adds a step at checkout. Administrative steps only: nothing here changes a clinical judgement."}},
+      {id:"a-recall", title:"Approve 8 drafted recall reminders", subject:"Care preferences only · drafted by Recall & Retention", age:"2h", status:"awaiting you",
+       steps:[{who:"Recall & Retention",state:"drafted 07:05",dot:GREEN},{who:OWNER.name,state:"pending",dot:AMBER}],
+       work:{kind:"table", label:"RECALL REMINDERS", viewLabel:"View reminders",
+         headline:"8 reminders drafted · 6 held for a person", sub:"Approving does not send anything from this demo",
+         cols:["Recall","Patient","Due","Channel"], align:["left","left","left","right"],
+         rows:[["RC-101","Ciarán Walsh","2 Nov","Text"],["RC-102","Conor Byrne","5 Nov","Text"],["RC-103","Deirdre Power","9 Nov","Text"],["RC-104","Barry Sheridan","11 Nov","Text"],
+               ["RC-105","Eoin Tierney","13 Nov","Text"],["RC-106","Orlaith Duffy","16 Nov","Text"],["RC-107","Rachel Hanlon","20 Nov","Text"],["RC-108","Laura Dunne","23 Nov","Email"]],
+         totals:[["Drafted","8"],["Held for a person","6"],["Due, not drafted yet","4"]],
+         thinking:[["Found who is due","18 patients due or overdue a recall"],
+                   ["Checked preferences","Care messages only; marketing preferences are not used"],
+                   ["Held six","Preference, letters, guardian, duplicate, clinician or phone only"],
+                   ["Wrote each draft","On the channel the patient chose"]],
+         tools:[["patients.read","read"],["recalls.draft","write"],["text.send","external"]],
+         risk:"None of the 6 held patients is contacted. Held recalls stay held after approval."}},
+      {id:"a-close", title:"Post CASH-050 to close Fri 27 Nov", subject:"€50 cash receipt · found by Finance & Close", age:"2h", status:"awaiting you",
+       steps:[{who:"Finance & Close",state:"matched 07:10",dot:GREEN},{who:OWNER.name,state:"pending",dot:AMBER}],
+       work:{kind:"table", label:"DAILY CLOSE", viewLabel:"View close",
+         headline:"DC-2026-11-27 · Friday 27 November", sub:"Cutoff 18:00 · €1,850 taken, €1,800 in the ledger",
+         cols:["Method","Taken","Ledger","Gap"], align:["left","right","right","right"],
+         rows:[["Card","€700","€700","€0"],["Payment links","€550","€550","€0"],["Finance","€450","€450","€0"],["Cash","€150","€100","€50"]],
+         totals:[["Taken","€1,850.00"],["In the ledger","€1,800.00"],["Gap after posting CASH-050","€0.00"]],
+         thinking:[["Matched each method","Card, links and finance agree"],
+                   ["Counted the cash","€150 counted, €100 in the ledger"],
+                   ["Found the receipt","CASH-050, €50, Sarah Quinn, 16:20, scanned at 18:02"],
+                   ["Checked for doubles","Not entered anywhere else; no new charge to the patient"]],
+         tools:[["ledger.read","read"],["receipts.read","read"],["ledger.post","write"]],
+         risk:"Posts once. The patient is not charged again."}},
+      {id:"a-policy", title:"€20 deposit for new patient exams and hygiene visits", subject:"Booking rules · raised by Aoife Malone", age:"10 days", status:"approved",
+       steps:[{who:"Aoife Malone",state:"raised",dot:GREEN},{who:OWNER.name,state:"approved",dot:GREEN}],
+       work:{kind:"doc", label:"BOOKING RULE", viewLabel:"Read rule",
+         headline:"Deposits for new patient exams and hygiene visits", sub:"Approved Fri 20 Nov",
+         doc:[["Rule","New patient exams and hygiene visits hold their slot until a €20 deposit is paid by link."],
+              ["Why","17 of the last 21 missed appointments had no deposit and no reply to the reminder."],
+              ["What it changes","A reserved slot shows as waiting until the deposit lands, and does not count as booked."]],
+         thinking:[["Read missed appointments","21 of 292 closed appointments, 90 days"],
+                   ["Looked for a pattern","17 of the 21 had no deposit and no confirmation"]],
+         tools:[["visits.read","read"],["rules.update","write"]],
+         risk:"None. Already live."}}
     ];
+    /* Once approved (here, in the island, the brief or a practice page) a request moves to Decided. */
+    const APPROVALS = APPROVALS_SEED.map(a => st.approved[a.id] && a.status !== "approved"
+      ? Object.assign({}, a, {status:"approved", steps:a.steps.map(x => x.state === "pending" ? Object.assign({}, x, {state:"approved", dot:GREEN}) : x)})
+      : a);
     const bucketOf = (a) => a.status === "approved" ? "Decided"
-      : a.steps.some(s => s.state === "pending" && s.who === "Martin Kilbride") ? "Awaiting you" : "Awaiting others";
+      : a.steps.some(s => s.state === "pending" && s.who === OWNER.name) ? "Awaiting you" : "Awaiting others";
     const APPROVAL_COUNTS = {"Awaiting you":0, "Awaiting others":0, "Decided":0};
-    APPROVALS.filter(a => !st.approved[a.id]).forEach(a => { APPROVAL_COUNTS[bucketOf(a)] += 1; });
+    APPROVALS.forEach(a => { APPROVAL_COUNTS[bucketOf(a)] += 1; });
     const approvalView = st.workViews.approvals || "Awaiting you";
     const pendingApprovals = APPROVAL_COUNTS["Awaiting you"];
-    const approvalRows = APPROVALS.filter(a => !st.approved[a.id] && bucketOf(a) === approvalView).map(a => Object.assign({}, a, {
+    const approvalRows = APPROVALS.filter(a => bucketOf(a) === approvalView).map(a => Object.assign({}, a, {
       statusStyle: "padding:3px 10px;border-radius:var(--r-sm,9px);font-size:11px;"
         + (a.status === "approved" ? "background:var(--ok-soft);color:" + GREEN : "background:var(--warn-soft);color:" + AMBER),
       pending: a.status !== "approved",
@@ -2615,12 +2668,12 @@ export default class PulseLogic extends DCLogic {
     }));
     const WORK_COUNTS = {
       tasks: st.addedTasks.concat(WORK_TASKS).filter(t => !(st.done[t.id] !== undefined ? st.done[t.id] : t.done)).length,
-      approvals: APPROVALS.filter(a => !st.approved[a.id] && bucketOf(a) === "Awaiting you").length,
+      approvals: APPROVALS.filter(a => bucketOf(a) === "Awaiting you").length,
       canvas: "",
       signatures: st.signWaiting || "",
       schedules: ""
     };
-    const approvals = APPROVALS.filter(a => !st.approved[a.id] && bucketOf(a) === st.approvalFilter).map(a => Object.assign({}, a, {
+    const approvals = APPROVALS.filter(a => bucketOf(a) === st.approvalFilter).map(a => Object.assign({}, a, {
       pending: a.status !== "approved",
       statusBg: a.status === "approved" ? "var(--ok-soft)" : "var(--warn-soft)",
       statusColor: a.status === "approved" ? GREEN : AMBER,
@@ -2754,29 +2807,27 @@ export default class PulseLogic extends DCLogic {
     const metricGroups = [
       {title:"Operations", description:"Universal measures every deployment has.", hasBreakdown:true,
        metrics:[
-        {label:"Revenue", value:money(412800), change:"+6.2%", changeColor:delta("up", LIME), hint:"vs previous "+rangeLabel,
+        {label:"Collected", value:money(48445), change:"+0.7%", changeColor:delta("up", LIME), hint:"vs previous "+rangeLabel,
          cardBg:LIME, cardBorder:LIME, ink:"var(--on-accent)", bars:limeBars([.4,.55,.44,.62,.5,.7,.6,.78,.68,1])},
-        {label:"Tasks completed", value:String(Math.round(126*scale)), change:"+4", changeColor:delta("up"), hint:"7 overdue",
+        {label:"Completed visits", value:String(Math.round(288*scale)), change:"+2", changeColor:delta("up"), hint:"since 31 Oct",
          cardBg:"var(--surface)", cardBorder:"var(--track)", ink:INK, bars:bars([.5,.6,.44,.7,.55,.75,.62,.8,.7,.9], LIME)},
-        {label:"Overdue tasks", value:String(Math.max(1, Math.round(11*Math.min(scale,1.4)))), change:"+3", changeColor:delta("down"), hint:"worse than before",
+        {label:"Overdue recalls", value:"8", change:"0", changeColor:delta("down"), hint:"over 14 days past due",
          cardBg:"var(--surface)", cardBorder:"var(--bad-soft)", ink:INK, bars:bars([.3,.36,.3,.44,.4,.5,.46,.6,.7,.85], RED)},
-        {label:"Approvals waiting", value:String(approvals.filter(a => a.pending).length), change:"−1", changeColor:delta("up"), hint:"oldest 18m",
+        {label:"Approvals waiting", value:String(approvals.filter(a => a.pending).length), change:"−1", changeColor:delta("up"), hint:"oldest 3 days",
          cardBg:"var(--surface)", cardBorder:"var(--track)", ink:INK, bars:bars([.4,.5,.44,.6,.5,.55,.48,.6,.5,.45], AMBER)}
        ],
        breakdown:[
-        {key:"Head office", value:money(214600), pct:"72%", color:LIME},
-        {key:"Ballincollig depot", value:money(156800), pct:"53%", color:"var(--track)"},
-        {key:"Mallow yard", value:money(41400), pct:"18%", color:"var(--track)"}
+        {key:"The practice", value:money(48445), pct:"100%", color:LIME}
        ]},
-      {title:"site-visits", description:"Contributed by an installed module.", hasBreakdown:false,
+      {title:"Diary", description:"Contributed by the practice diary.", hasBreakdown:false,
        metrics:[
-        {label:"Visits completed", value:String(Math.round(38*scale)), change:"+11%", changeColor:delta("up"), hint:"vs previous "+rangeLabel,
+        {label:"Appointments today", value:"14", change:"+1", changeColor:delta("up"), hint:"vs previous "+rangeLabel,
          cardBg:"var(--surface)", cardBorder:"var(--track)", ink:INK, bars:bars([.4,.5,.6,.5,.66,.6,.72,.66,.8,.9], LIME)},
-        {label:"Unassigned", value:"1", change:"—", changeColor:delta("flat"), hint:"Thursday 09:00",
+        {label:"Released slots", value:"1", change:"+1", changeColor:delta("flat"), hint:"14:15, Surgery 2",
          cardBg:"var(--surface)", cardBorder:"var(--warn-soft)", ink:INK, bars:bars([.2,.3,.2,.4,.3,.25,.2,.3,.25,.4], AMBER)},
-        {label:"Average duration", value:"1h 48m", change:"−6m", changeColor:delta("up"), hint:"across completed visits",
+        {label:"Chair utilisation", value:"79.2%", change:"−2.8pt", changeColor:delta("down"), hint:"570 of 720 minutes",
          cardBg:"var(--surface)", cardBorder:"var(--track)", ink:INK, bars:bars([.6,.55,.6,.5,.55,.48,.5,.46,.44,.4], LIME)},
-        {label:"Cancelled", value:String(Math.round(3*scale)), change:"+1", changeColor:delta("flat"), hint:"client-side",
+        {label:"Cancelled", value:"1", change:"+1", changeColor:delta("flat"), hint:"APT-1127, Kevin Lynch",
          cardBg:"var(--surface)", cardBorder:"var(--track)", ink:INK, bars:bars([.2,.24,.2,.3,.26,.34,.3,.4,.36,.5], AMBER)}
        ], breakdown:[]}
     ];
@@ -2784,35 +2835,35 @@ export default class PulseLogic extends DCLogic {
     const runBar = (state) => ({ok:"var(--accent)", partial:"var(--warn)", failed:"var(--bad)", idle:"var(--track)"})[state];
     const runs = (pattern) => pattern.map(p => ({bg:runBar(p), label:p}));
     const automations = [
-      {name:"Overdue invoice reminder", state:"live", stateBg:"var(--ok-soft)", stateColor:GREEN,
-       trigger:"schedule · daily 08:00", actions:[{label:"notify.email", border:"var(--track)", color:BODY},{label:"tasks.create", border:"var(--track)", color:BODY}],
-       lastRun:"Today 08:00", result:"ok", resultColor:GREEN, hasRuns:true, runSummary:"14 ok",
+      {name:"Recall drafting", state:"live", stateBg:"var(--ok-soft)", stateColor:GREEN,
+       trigger:"schedule · weekdays 07:05", actions:[{label:"recalls.draft", border:"var(--track)", color:BODY},{label:"approvals.raise", border:"var(--track)", color:BODY}],
+       lastRun:"Today 07:05", result:"8 drafted", resultColor:GREEN, hasRuns:true, runSummary:"14 ok",
        runs:runs(["ok","ok","ok","ok","ok","ok","ok","ok","ok","ok","ok","ok","ok","ok"])},
-      {name:"Approval routing over €10k", state:"live", stateBg:"var(--ok-soft)", stateColor:GREEN,
-       trigger:"event · core.approval.created", actions:[{label:"approvals.route", border:"var(--track)", color:BODY},{label:"notify.inbox", border:"var(--track)", color:BODY}],
-       lastRun:"Today 08:54", result:"ok", resultColor:GREEN, hasRuns:true, runSummary:"14 ok",
-       runs:runs(["ok","ok","ok","ok","ok","ok","ok","ok","ok","ok","ok","ok","ok","ok"])},
-      {name:"Unassigned visit escalation", state:"live", stateBg:"var(--ok-soft)", stateColor:GREEN,
-       trigger:"event · site-visits.visit.created", actions:[{label:"notify.inbox", border:"var(--track)", color:BODY}],
-       lastRun:"Today 07:00", result:"ok", resultColor:GREEN, hasRuns:true, runSummary:"11 ok",
-       runs:runs(["idle","idle","ok","ok","ok","ok","ok","ok","idle","ok","ok","ok","ok","ok"])},
-      {name:"Xero invoice sync", state:"live", stateBg:"var(--ok-soft)", stateColor:GREEN,
-       trigger:"schedule · hourly", actions:[{label:"xero.post", border:"var(--track)", color:BODY}],
-       lastRun:"Today 06:56", result:"148 posted", resultColor:GREEN, hasRuns:true, runSummary:"14 ok",
-       runs:runs(["ok","ok","ok","ok","ok","ok","ok","ok","ok","ok","ok","ok","ok","ok"])}
+      {name:"Waitlist matching", state:"live", stateBg:"var(--ok-soft)", stateColor:GREEN,
+       trigger:"event · diary.slot.released", actions:[{label:"waitlist.match", border:"var(--track)", color:BODY},{label:"notify.inbox", border:"var(--track)", color:BODY}],
+       lastRun:"Today 09:35", result:"ok", resultColor:GREEN, hasRuns:true, runSummary:"9 ok",
+       runs:runs(["idle","ok","idle","ok","ok","idle","ok","ok","idle","ok","ok","idle","ok","ok"])},
+      {name:"Daily close check", state:"live", stateBg:"var(--ok-soft)", stateColor:GREEN,
+       trigger:"schedule · weekdays 18:30", actions:[{label:"ledger.read", border:"var(--track)", color:BODY}],
+       lastRun:"Fri 18:30", result:"ok", resultColor:GREEN, hasRuns:true, runSummary:"12 ok",
+       runs:runs(["ok","ok","ok","ok","ok","idle","idle","ok","ok","ok","ok","ok","idle","idle"])},
+      {name:"Deposit link reminder", state:"live", stateBg:"var(--ok-soft)", stateColor:GREEN,
+       trigger:"event · deposit.link.aged", actions:[{label:"notify.inbox", border:"var(--track)", color:BODY}],
+       lastRun:"Today 09:00", result:"3 waiting", resultColor:GREEN, hasRuns:true, runSummary:"11 ok",
+       runs:runs(["ok","ok","idle","ok","ok","ok","idle","ok","ok","ok","ok","idle","ok","ok"])}
     ];
 
     const health = [
       {label:"Events waiting", value:"12", hint:"oldest 4 minutes ago", color:INK, border:"var(--track)"},
       {label:"Being processed", value:"3", hint:"claimed by a worker", color:INK, border:"var(--track)"},
-      {label:"Delivered today", value:"1,284", hint:"every event reached its subscriber", color:INK, border:"var(--track)"},
+      {label:"Delivered today", value:"212", hint:"every event reached its subscriber", color:INK, border:"var(--track)"},
       {label:"Median delivery", value:"0.4s", hint:"across 2 subscribers", color:INK, border:"var(--track)"}
     ];
     /* Runs that did not finish clean. The demo has none: every routine is healthy. */
     const failures = [];
     const calls = [
-      {tool:"xero.invoices.post", status:"ok", ms:"1,204 ms", at:"02:14", tagBg:"var(--ok-soft)", tagColor:GREEN},
-      {tool:"whatsapp.messages.send", status:"ok", ms:"412 ms", at:"07:02", tagBg:"var(--ok-soft)", tagColor:GREEN},
+      {tool:"diary.slot.read", status:"ok", ms:"204 ms", at:"09:35", tagBg:"var(--ok-soft)", tagColor:GREEN},
+      {tool:"recalls.draft", status:"ok", ms:"412 ms", at:"07:05", tagBg:"var(--ok-soft)", tagColor:GREEN},
       {tool:"resend.email.send", status:"ok", ms:"286 ms", at:"08:00", tagBg:"var(--ok-soft)", tagColor:GREEN},
       {tool:"resend.email.send", status:"ok", ms:"94 ms", at:"08:00", tagBg:"var(--ok-soft)", tagColor:GREEN},
       {tool:"anthropic.messages", status:"ok", ms:"2,940 ms", at:"09:11", tagBg:"var(--ok-soft)", tagColor:GREEN}
@@ -2821,7 +2872,7 @@ export default class PulseLogic extends DCLogic {
     const modules = [
       {label:"Pulse Core", id:"core", version:"0.1.0", state:"always installed", bg:"var(--surface)", border:"var(--track)",
        stateBg:"var(--track)", stateColor:BODY,
-       description:"People, organisations, locations, teams and the relationships between them — registered through the same contract a module uses.",
+       description:"People, organisations, locations, teams and the relationships between them, registered through the same contract a module uses.",
        contributions:[{n:"31",k:"routes"},{n:"10",k:"nav items"},{n:"21",k:"events"},{n:"7",k:"predicates"},{n:"64",k:"permissions"}]},
       {label:"Site visits", id:"site-visits", version:"1.0.0", state:"installed", bg:"var(--accent-faint)", border:"var(--accent-line)",
        stateBg:"var(--accent-soft)", stateColor:LIME,
@@ -2833,7 +2884,7 @@ export default class PulseLogic extends DCLogic {
        contributions:[{n:"3",k:"pages"},{n:"1",k:"widget"},{n:"0",k:"tables"}]},
       {label:"Wholesale", id:"wholesale", version:"—", state:"available", bg:"var(--surface-faint)", border:"var(--track)",
        stateBg:"var(--track)", stateColor:FAINT,
-       description:"Orders, price lists, stock and purchase orders. One line in this client's config would add its pages, permissions, events and Helios tools.",
+       description:"Stock, suppliers and lab orders. One line in this practice's config would add its pages, permissions, events and Helios tools.",
        contributions:[{n:"6",k:"entities"},{n:"9",k:"helios tools"},{n:"12",k:"events"}]}
     ];
 
@@ -2968,15 +3019,15 @@ export default class PulseLogic extends DCLogic {
         {title:"New record", meta:"From a template", icon:ICONS.modules, go: () => this.setState({paletteOpen:false, query:"", page:"Records", newRecOpen:true, newRecName:"", newRecTemplate:"Field sheet"})}
       ],
       Dashboard: [
-        {title:"Sales", meta:"Pipeline and quotes", icon:ICONS.insights, go: jump("Dashboard", {aspect:"sales"})},
-        {title:"Cash", meta:"Owed, overdue, collected", icon:ICONS.navDash, go: jump("Dashboard", {aspect:"cash"})},
+        {title:"Chair time", meta:"Booked against staffed minutes", icon:ICONS.insights, go: jump("Dashboard", {aspect:"chair"})},
+        {title:"Collections", meta:"Taken, posted, deposits", icon:ICONS.navDash, go: jump("Dashboard", {aspect:"collections"})},
         {title:"Last 7 days", meta:"Shorten the range", icon:ICONS.autos, go: jump("Dashboard", {range:"7d"})},
         {title:"Edit metrics", meta:"Pick the five on top", icon:ICONS.dash, go: jump("Dashboard", {kpiEdit:true})}
       ],
       Agents: [
         {title:"Approvals awaiting you", meta:"Agents · approvals", icon:ICONS.approvals, go: jump("Agents", {agentsTab:"approvals"})},
-        {title:"Month-end close", meta:"Group of three agents", icon:ICONS.agents, go: jump("Agents", {agentId:"monthend", agentsTab:"agents"})},
-        {title:"Credit Control", meta:"Watches payment behaviour", icon:ICONS.agents, go: jump("Agents", {agentId:"credit", agentsTab:"agents"})},
+        {title:"Practice Performance", meta:"Reads the whole practice", icon:ICONS.agents, go: jump("Agents", {agentId:"coo", agentsTab:"agents"})},
+        {title:"Finance & Close", meta:"Checks each day's takings", icon:ICONS.agents, go: jump("Agents", {agentId:"finance", agentsTab:"agents"})},
         {title:"Build an agent", meta:"Start from a blank brief", icon:ICONS.modules, go: () => this.setState({paletteOpen:false, query:"", page:"Agents", builderOpen:true, builderMode:"new"})},
         {title:"Tools and grants", meta:"What agents may do", icon:ICONS.navAdmin, go: jump("Settings")}
       ],
@@ -3002,10 +3053,10 @@ export default class PulseLogic extends DCLogic {
     const FREQ = [
       {title:"Action inbox", count:"31×", icon:ICONS.inbox, go: jump("Home")},
       {title:"Approvals", count:"24×", icon:ICONS.approvals, go: jump("Agents", {agentsTab:"approvals"})},
-      {title:"Overdue invoices", count:"18×", icon:ICONS.insights, go: jump("Dashboard", {aspect:"cash"})},
-      {title:"Dunne & Sons Ltd", count:"12×", icon:ICONS.orgs, go: jump("Records", {recSection:"contacts", record:"org"})},
-      {title:"Month-end close", count:"9×", icon:ICONS.agents, go: jump("Agents", {agentId:"monthend"})},
-      {title:"Site visits", count:"7×", icon:ICONS.visits, go: jump("Work", {workSection:"schedules"})}
+      {title:"Chair time", count:"18×", icon:ICONS.insights, go: jump("Dashboard", {aspect:"chair"})},
+      {title:"Contacts", count:"12×", icon:ICONS.people, go: jump("Records", {recSection:"contacts"})},
+      {title:"Recall & Retention", count:"9×", icon:ICONS.agents, go: jump("Agents", {agentId:"recall"})},
+      {title:"Calendar", count:"7×", icon:ICONS.visits, go: jump("Work", {workSection:"schedules"})}
     ];
     const JUMPS = [
       {title:"Home", icon:ICONS.navHome, go: jump("Home")},
@@ -3067,6 +3118,16 @@ export default class PulseLogic extends DCLogic {
 
     /* ---- side rail: every page and tab the top bar used to carry ---- */
     const routeKey = page === "Agents" && st.agentsTab === "approvals" ? "Approvals" : page;
+    const dstate = getDental(), dui = dstate.ui, drole = dstate.role;
+    const allowed = (p) => dentalCanOpen(drole, p);
+    const practiceCount = (pg, tab) => {
+      const n = pg === "FrontDesk" && tab === "enquiries" ? dstate.enquiries.filter(e => e.status === "new").length
+        : pg === "Diary" && tab === "waitlist" ? dstate.waitlist.filter(w => w.status === "waiting").length
+        : pg === "Clinical" && tab === "improvement" ? dstate.exceptions.filter(e => e.status === "open").length
+        : pg === "Growth" && tab === "recalls" ? dstate.recalls.filter(r => r.status === "drafted" || r.status === "due").length
+        : pg === "Finance" && tab === "close" ? dstate.closes.filter(c => c.status !== "reconciled").length : 0;
+      return n ? String(n) : "";
+    };
     const navLabel = (p) => (NAV.flat.find(n => n.page === p) || {label:p}).label;
     const railItem = (n) => {
       const kids = n.page === "Records"
@@ -3078,6 +3139,10 @@ export default class PulseLogic extends DCLogic {
               count: WORK_COUNTS[s.id] ? String(WORK_COUNTS[s.id]) : "",
               active: page === "Work" && st.workSection === s.id,
               go: () => this.go("Work", {workSection:s.id, opsOpen:null})}))
+          : PRACTICE_TABS[n.page]
+            ? PRACTICE_TABS[n.page].tabs.map(t => ({key:n.page + ":" + t[0], label:t[1], count: practiceCount(n.page, t[0]),
+                active: page === n.page && dui[PRACTICE_TABS[n.page].key] === t[0],
+                go: () => this.go(n.page, {practiceTab:t[0]})}))
           : n.page === "Agents"
             ? [{key:"Agents:agents", label:"Team", count:"", active: page === "Agents" && st.agentsTab === "agents",
                 go: () => this.go("Agents")},
@@ -3088,7 +3153,7 @@ export default class PulseLogic extends DCLogic {
         : n.page === "Approvals" ? (WORK_COUNTS.approvals ? String(WORK_COUNTS.approvals) : "") : "";
       // The Overview row is the Dashboard page on its overview; the other dashboards get their own rows below.
       const onBoard = n.page !== "Dashboard" || st.aspect === "overview";
-      return {key:n.page, label:n.label, d: ICONS[n.icon] || ICONS.dash, count, live: !!n.live,
+      return {key:n.page, label:n.label, d: n.d || ICONS[n.icon] || ICONS.dash, count, live: !!n.live,
         active: !kids && routeKey === n.page && onBoard, within: !!kids && routeKey === n.page,
         children: kids,
         add: n.page === "Records" ? {label:"Add record", go: () => this.setState({newRecOpen:true, newRecName:"", newRecTemplate:"Field sheet"})} : null,
@@ -3098,21 +3163,24 @@ export default class PulseLogic extends DCLogic {
     const boardItem = (id, label, color) => ({key:"Dashboard:" + id, label, d: ICONS.navDash || ICONS.dash, swatch: color,
       count:"", live:false, active: page === "Dashboard" && st.aspect === id, within:false, children:null, add:null,
       go: () => this.go("Dashboard", {aspect:id})});
-    const boards = [railItem(NAV.board)]
+    const boards = allowed("Dashboard") ? [railItem(NAV.board), boardItem("performance", "Practice performance", "var(--accent)")]
       .concat(ASPECT_DEFS.map(a => boardItem(a.id, a.label, a.color)))
-      .concat(st.extraFilters.map(name => boardItem(name, name, "var(--accent)")));
-    const workItems = NAV.work.map(railItem);
+      .concat(st.extraFilters.map(name => boardItem(name, name, "var(--accent)"))) : [];
+    const practiceItems = NAV.practice.filter(n => allowed(n.page)).map(railItem);
+    const workItems = NAV.work.filter(n => allowed(n.page)).map(railItem);
     const side = {
-      top: NAV.top.map(railItem), section: NAV.section,
+      top: NAV.top.filter(n => allowed(n.page)).map(railItem), section: NAV.section,
       groups: [
         {key:"dashboards", title: NAV.section, items: boards,
           add: {label:"Add dashboard", go: () => this.go("Dashboard", {filterMenuOpen:true})}},
+        {key:"practice", title: NAV.practiceTitle, items: practiceItems, add:null},
         {key:"workspace", title: NAV.workTitle, items: workItems, add:null}
-      ],
+      ].filter(g => g.items.length),
       // Every grouped row in rail order; views that look a page up by key read this.
-      dash: boards.concat(workItems),
+      dash: boards.concat(practiceItems, workItems),
       // Changes whenever the highlight must move, so SideNav re-measures.
-      activeKey: routeKey + ":" + (page === "Records" ? st.recSection : page === "Work" ? st.workSection : page === "Agents" ? st.agentsTab : page === "Dashboard" ? st.aspect : ""),
+      activeKey: routeKey + ":" + (page === "Records" ? st.recSection : page === "Work" ? st.workSection : page === "Agents" ? st.agentsTab : page === "Dashboard" ? st.aspect
+        : PRACTICE_TABS[page] ? dui[PRACTICE_TABS[page].key] : ""),
       hover: (key, label, e) => this.hover(key, label, "", e),
       leave: (key) => this.unhover(key)
     };
@@ -3125,6 +3193,8 @@ export default class PulseLogic extends DCLogic {
       : page === "Work" ? [NAV.workTitle, navLabel("Work"), workSec.label]
       : page === "Activity" ? [NAV.workTitle, navLabel("Activity")]
       : page === "Settings" ? ["Workspace", "Settings"]
+      : IS_PRACTICE(page) ? [NAV.practiceTitle, navLabel(page)].concat(PRACTICE_TABS[page]
+          ? [(PRACTICE_TABS[page].tabs.find(t => t[0] === dui[PRACTICE_TABS[page].key]) || PRACTICE_TABS[page].tabs[0])[1]] : [])
       : null;
 
     const DIRS_ORDER = ["People","Organisations","Teams","Locations","Site visits"];
@@ -3162,6 +3232,10 @@ export default class PulseLogic extends DCLogic {
       contextNav = [];
       contextHint = onApprovals ? "AGENTS · APPROVALS" : "";
       searchHint = onApprovals ? "Search approvals" : "Search agents";
+    } else if (IS_PRACTICE(page)){
+      contextNav = [];
+      contextHint = "";
+      searchHint = "Search patients, appointments and invoices";
     } else if (page === "Action inbox"){
       contextNav = ["All","Approvals","Alerts","Work","Automations"].map(fl =>
         seg(fl, st.inboxFilter === fl, () => this.setState({inboxFilter:fl, open:null}),
@@ -3204,6 +3278,9 @@ export default class PulseLogic extends DCLogic {
     const mid = st.w >= 1120;
     return {
       side, crumbs, contextNav, contextHint, searchHint, queueTasks,
+      practicePage: IS_PRACTICE(page) ? page : null,
+      canSettings: allowed("Settings"),
+      viewingAs: drole === "owner" ? null : dentalRole(drole),
       isRecords: page === "Records",
       isActivity: page === "Activity",
       act: actModel,
@@ -3254,29 +3331,31 @@ export default class PulseLogic extends DCLogic {
       show: {
         inbox: st.widgets.indexOf("inbox") > -1, work: st.widgets.indexOf("work") > -1,
         activity: st.widgets.indexOf("activity") > -1, kpi: st.widgets.indexOf("kpi") > -1,
-        visits: st.widgets.indexOf("visits") > -1, brief: st.widgets.indexOf("brief") > -1
+        visits: st.widgets.indexOf("visits") > -1, brief: st.widgets.indexOf("brief") > -1,
+        today: st.widgets.indexOf("today") > -1
       },
+      removeToday: () => this.toggleIn("widgets", "today"),
       removeBrief: () => this.toggleIn("widgets", "brief"),
       removeInbox: () => this.toggleIn("widgets", "inbox"),
       removeWork: () => this.toggleIn("widgets", "work"),
       removeActivity: () => this.toggleIn("widgets", "activity"),
       removeKpi: () => this.toggleIn("widgets", "kpi"),
       removeVisits: () => this.toggleIn("widgets", "visits"),
-      miniKpis: ["revenue","overdue","jobs","margin"].map(k => {
+      miniKpis: ["chair","missed","deposits","recalls"].map(k => {
         const d = KPI_DEFS[k];
         return {label:d.label, value:d.value, delta:d.delta, deltaColor: d.dir === "up" ? GREEN : RED};
       }),
       visitWidget: [
-        {title:"Boiler service · Casey Builders", when:"Wed 09:00", dot:LIME},
-        {title:"Pre-install survey · Ó Riain", when:"Wed 14:00", dot:LIME},
-        {title:"Depot check · Ballincollig", when:"Thu 09:00", dot:AMBER}
+        {title:"New patient exam · Dr Kavanagh", when:"11:00", dot:LIME},
+        {title:"Free slot · Surgery 2", when:"14:15", dot:AMBER},
+        {title:"Root canal · Dr O'Malley", when:"15:00", dot:LIME}
       ],
 
       /* dashboard */
       isDashboard: page === "Dashboard",
       metricsAspect: st.aspect,
       kpiKeys: st.kpiKeys,
-      dashTitle: "Kilbride Group · " + areaLabel,
+      dashTitle: "Dental Practice OS · " + areaLabel,
       kpiEdit: st.kpiEdit,
       toggleKpiEdit: () => this.setState(prev => ({kpiEdit: !prev.kpiEdit})),
       kpiEditLabel: st.kpiEdit ? "Done" : "Edit KPIs",
@@ -3322,7 +3401,7 @@ export default class PulseLogic extends DCLogic {
       }))),
       area: (() => {
         const a = ASPECT_DEFS.find(x => x.id === st.aspect) || synthesizeCustomArea(st.aspect);
-        if (!a) return {title: st.aspect, description:"Custom filter — no metrics registered against it yet.",
+        if (!a) return {title: st.aspect, description:"Custom filter: no metrics registered against it yet.",
           owner:"CUSTOM", color:"var(--accent)", metrics:[], chart:[], chartTitle:"No series", chartUnit:"",
           splitTitle:"No breakdown", split:[], tableCols:["Name","Value","Change","Note"], table:[]};
         const isCustom = !ASPECT_DEFS.find(x => x.id === st.aspect);
@@ -3530,7 +3609,7 @@ export default class PulseLogic extends DCLogic {
           buttonLabel: running ? "Pause" : "Start",
           buttonIcon: running ? "M9 5.5v13 M15 5.5v13" : "M7 4.5v15l13-7.5-13-7.5Z",
           toggle: () => this.setState(prev => ({timerRunning: !prev.timerRunning,
-            timerTask: prev.timerTask || "Chase INV-10428 — Dunne & Sons",
+            timerTask: prev.timerTask || "Post CASH-050 to Friday's close",
             timerPreset: prev.timerPreset || 25})),
           reset: () => this.setState({timerRunning:false, timerTask:null, timerPreset:null}),
           complete: () => this.setState({timerRunning:false, timerTask:null})
@@ -3593,7 +3672,7 @@ export default class PulseLogic extends DCLogic {
           blurb:"Requests and their steps. Every decision is written as the person who made it.",
           stats: [["AWAITING YOU", String(pendingApprovals), AMBER, ico.open],
                   ["AWAITING OTHERS", String(APPROVAL_COUNTS["Awaiting others"]), INK, ico.today],
-                  ["OVER THRESHOLD", "2", INK, ico.overdue],
+                  ["RAISED BY AGENTS", "2", INK, ico.overdue],
                   ["DECIDED THIS MONTH", String(9 + Object.keys(st.approved).length), INK, ico.done]]
             .map(s => ({label:s[0], value:s[1], color:s[2], icon:s[3]})),
           viewTrack: segTrack(""),
@@ -3646,9 +3725,9 @@ export default class PulseLogic extends DCLogic {
                    : "background:none;border:1px dashed var(--border);color:" + FAINT)};
       }),
       scheduleNext: [
-        {name:"Morning briefing", when:"Tomorrow 07:00", dot:LIME},
-        {name:"Overdue invoice reminder", when:"Tomorrow 08:00", dot:LIME},
-        {name:"Weekly stock check", when:"Thu 09:00", dot:AMBER}
+        {name:"Daily close check", when:"Today 18:30", dot:LIME},
+        {name:"Morning brief", when:"Tomorrow 07:00", dot:LIME},
+        {name:"Recall drafting", when:"Tomorrow 07:05", dot:LIME}
       ],
 
       /* home widget board */
@@ -3774,15 +3853,15 @@ export default class PulseLogic extends DCLogic {
       }),
       miniHasRecent: st.thread.length > 0,
       miniRecent: st.thread.length > 0 ? [{title: (st.thread.find(m => m.role === "user") || {}).text || "Recent conversation",
-        date: new Date().toLocaleDateString("en-GB"), open: () => this.setState({page:"Home", miniOpen:false})}] : [],
+        date: scenarioDate().toLocaleDateString("en-IE"), open: () => this.setState({page:"Home", miniOpen:false})}] : [],
       miniEmpty: st.miniThread.length === 0,
-      miniGreeting: (() => { const h = new Date().getHours();
+      miniGreeting: (() => { const h = scenarioDate().getHours();
         const g = h < 5 ? "Still up" : h < 12 ? "Good morning" : h < 17 ? "Good afternoon" : h < 22 ? "Good evening" : "Still going";
-        return g + ", Martin"; })(),
+        return g + ", " + OWNER.name.replace(/^Dr\.? /, "").split(" ")[0]; })(),
       miniSuggestions: [
         {label:"What changed today?", run:() => this.askMini("What changed today?")},
         {label:"What needs my decision?", run:() => this.askMini("What needs my decision?")},
-        {label:"Draft a chase for the worst account", run:() => this.askMini("Draft chase emails")}
+        {label:"Which slots are free today?", run:() => this.askMini("Which slots are free today?")}
       ],
       miniWorkSections: (() => {
         const openTasks = WORK_TASKS.filter(t => t.status !== "Done").slice(0, 4);
@@ -4006,7 +4085,7 @@ export default class PulseLogic extends DCLogic {
             thread:[{kind:"stamp", text:"Just now"},
               {kind:"agent", text: prev.trained
                 ? "trained and ready. i read the ontology and wrote my own prompt from it. what should i pick up first?"
-                : "created. i have no context yet — train me from the ontology and i'll be useful."}]}].concat(prev.agents)};
+                : "created. i have no context yet. train me from the ontology and i'll be useful."}]}].concat(prev.agents)};
       }),
       approvalsEmpty: approvals.length === 0,
       approvalsEmptyTitle: st.approvalFilter === "Decided" ? "Nothing decided yet"
@@ -4102,8 +4181,8 @@ export default class PulseLogic extends DCLogic {
       // Live: renderVals reads the real clock every render, and a 1s ticker
       // (Home page only) is what makes a render happen when no one is typing.
       approvalsCount: openKeys.length,
-      approvalsValue: "48,120",
-      approvalsSub: "Oldest open two days · two are past their SLA",
+      approvalsValue: "50",
+      approvalsSub: "Oldest open since Friday · nothing past its time",
       approvalsSpark: [.34,.46,.4,.58,.52,.72,.64,.92].map((v, i, a) => ({
         style: "width:3px;border-radius:var(--r-sm,9px);height:" + Math.round(v * 30) + "px;background:"
           + (i === a.length - 1 ? "var(--accent)" : "var(--border-strong)")
@@ -4114,8 +4193,8 @@ export default class PulseLogic extends DCLogic {
         const live = st.agents.filter(a => a.state === "working" || a.state === "thinking").length;
         return (live ? live + " AGENTS RUNNING" : "NO AGENTS RUNNING") + " · SYNCED 2 MIN AGO";
       })(),
-      homeSubline: "Ask about any record, job or number you can see.",
-      approvalsPill: openKeys.length + " APPROVALS · €48,120 HELD",
+      homeSubline: "Ask about the diary, a patient, a payment or a number you can see.",
+      approvalsPill: openKeys.length + " WAITING ON YOU",
       showApprovalNote: openKeys.length > 0 && !st.approvalNoteHidden,
       dismissApprovalNote: () => this.setState({approvalNoteHidden:true}),
       /* Home canvas: a decorative layer the user can switch, scoped to the
@@ -4207,7 +4286,7 @@ export default class PulseLogic extends DCLogic {
           pick: () => this.setState({homeBg:o[0]})};
       }),
       greetingPrefix: (() => {
-        const h = new Date().getHours();
+        const h = scenarioDate().getHours();
         const pool = h < 5 ? ["Still up","Burning the midnight oil"]
           : h < 12 ? ["Good morning","Rise and grind","Morning"]
           : h < 17 ? ["Good afternoon","Afternoon"]
@@ -4225,7 +4304,7 @@ export default class PulseLogic extends DCLogic {
         }
         return this._greetPick;
       })(),
-      greetingName: "Martin",
+      greetingName: dentalRole(getDental().role).person.replace(/^Dr\.? /, "").split(" ")[0],
       enterSettings: (e) => this.hover("__settings", "Settings", "", e),
       leaveSettings: () => this.unhover("__settings"),
       // Always mounted: the resting state is the visible one, so the reveal is a
@@ -4284,30 +4363,30 @@ export default class PulseLogic extends DCLogic {
         };
       }),
       suggestions: [
-        {label:"Which organisations are over their limit?", run:() => this.ask("Which organisations are over their credit limit?")},
-        {label:"What is overdue in my work?", run:() => this.ask("Summarise the tasks running late")},
-        {label:"What visits are booked this week?", run:() => this.ask("What site visits are booked this week?")}
+        {label:"Which slots are free today?", run:() => this.ask("Which slots are free today?")},
+        {label:"Why is Friday's close €50 out?", run:() => this.ask("Why is Friday's close €50 out?")},
+        {label:"How many recalls are due?", run:() => this.ask("How many recalls are due?")}
       ],
       activity: [
-        {who:"Aoife Nolan", what:"raised purchase order PO-4471", event:"core.approval.created", when:"18m", dot:LIME},
-        {who:"Helios", what:"flagged Dunne & Sons payment behaviour", event:"core.notification.created", when:"2h", dot:AMBER},
-        {who:"Tom Walsh", what:"created a depot stock check visit", event:"site-visits.visit.created", when:"Yesterday", dot:NEUTRAL},
-        {who:"Overdue reminder", what:"sent 6 reminders", event:"core.automation.completed", when:"08:00", dot:LIME},
-        {who:"Ops Watchdog", what:"renewed the Xero connection", event:"core.integration.renewed", when:"02:14", dot:LIME}
+        {who:"Front Desk & Booking", what:"matched WL-07 to the released 14:15", event:"diary.slot.matched", when:"5m", dot:LIME},
+        {who:"Kevin Lynch", what:"cancelled APT-1127", event:"diary.appointment.cancelled", when:"9m", dot:AMBER},
+        {who:"Finance & Close", what:"linked CASH-050 to Friday's close", event:"core.approval.created", when:"2h", dot:LIME},
+        {who:"Recall & Retention", what:"drafted 8 recall reminders, held 6", event:"recalls.drafted", when:"2h", dot:LIME},
+        {who:"Aoife Malone", what:"sent SOP-003 v1.3 for approval", event:"core.approval.created", when:"Fri", dot:NEUTRAL}
       ],
       deployment: [
-        {k:"Client", v:"kilbride", font:MONO},
-        {k:"App name", v:"Kilbride Group Operations", font:"inherit"},
+        {k:"Client", v:"dental-demo", font:MONO},
+        {k:"App name", v:"Dental Practice OS", font:"inherit"},
         {k:"Accent", v:"oklch(0.86 0.19 118)", font:MONO},
-        {k:"Terminology", v:"organisation → Merchant", font:"inherit"},
+        {k:"Terminology", v:"customer → Patient", font:"inherit"},
         {k:"Locale", v:"EUR · Europe/Dublin", font:"inherit"},
-        {k:"Helios channels", v:"home, whatsapp", font:MONO}
+        {k:"Helios channels", v:"home", font:MONO}
       ],
       roles: [
-        {name:"Owner", grants:"all core permissions + site-visits:*", scope:"all", users:"1"},
-        {name:"Accounts", grants:"core:organisation:*, core:approval:decide, core:task:*", scope:"all", users:"3"},
-        {name:"Installer", grants:"core:task:view, core:task:update, site-visits:visit:*", scope:"own", users:"9"},
-        {name:"Counter staff", grants:"core:person:view, core:organisation:view", scope:"location", users:"6"}
+        {name:"Owner", grants:"all core permissions + diary:*", scope:"all", users:"1"},
+        {name:"Practice manager", grants:"core:approval:raise, core:task:*, sops:*", scope:"all", users:"1"},
+        {name:"Clinician", grants:"diary:view, visits:*, recalls:interval", scope:"own", users:"3"},
+        {name:"Reception", grants:"diary:*, enquiries:*, payments:take", scope:"all", users:"1"}
       ],
       paletteOpen: st.paletteOpen, showNotifs: st.showNotifs, query: st.query, draft: st.draft,
       noResults: results.length === 0,
@@ -4394,12 +4473,12 @@ export default class PulseLogic extends DCLogic {
         {label:"Agents", icon:ICONS.navAgents, go: () => this.setState({page:"Agents"})}
       ],
       composerPrompts: [
-        {label:"Chase the three invoices past 60 days", tag:"CASH", icon:ICONS.insights,
-          run: () => this.ask("Chase the three invoices past 60 days")},
-        {label:"What posted to Xero overnight?", tag:"HEALTH", icon:ICONS.health,
-          run: () => this.ask("What posted to Xero overnight?")},
-        {label:"Who should cover tomorrow's Ballincollig visit?", tag:"WORK", icon:ICONS.visits,
-          run: () => this.ask("Who should cover tomorrow's Ballincollig visit?")}
+        {label:"Who fits today's 14:15 slot?", tag:"DIARY", icon:ICONS.visits,
+          run: () => this.ask("Who fits today's 14:15 slot?")},
+        {label:"Why is Friday €50 out?", tag:"MONEY", icon:ICONS.insights,
+          run: () => this.ask("Why is Friday's close €50 out?")},
+        {label:"How many recalls are held, and why?", tag:"PATIENTS", icon:ICONS.people,
+          run: () => this.ask("How many recalls are held, and why?")}
       ].map((p, i) => Object.assign(p, {
         rowStyle: "display:flex;align-items:center;gap:13px;width:100%;padding:10px 14px;background:none;border:0;"
           + (i ? "border-top:1px solid var(--border);" : "")

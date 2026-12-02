@@ -1,17 +1,18 @@
 /* Signatures (Work › Signatures): seed data for the e-sign tab.
    Re-skin per client like data.js: people, documents and wording all live here.
+   Dental practice demo: synthetic people and documents. Nothing is sent from the demo.
    Times are minutes before the page loads, so the demo always reads as recent. */
 
 const D = 1440, H = 60;
 
 /* Who is signed in. Envelopes with this email show "Your turn to sign". */
-export const SIGN_ME = { name: "Martin Kilbride", email: "martin@kilbridegroup.ie" };
+export const SIGN_ME = { name: "Dr David O'Malley", email: "david@practice.example" };
 
 /* One colour per signer, in the order they are added. Muted enough to read on dark and light. */
 export const SIGN_COLORS = ["#5b8def", "#d98a3a", "#a07ad6", "#2fa39a"];
 
 /* Shown in the audit trail next to each signer's IP. */
-export const SIGN_WHERE = "Cork, IE";
+export const SIGN_WHERE = "Ireland";
 
 /* Closing clauses every seeded document shares. */
 export const SIGN_COMMON_CLAUSES = [
@@ -20,195 +21,158 @@ export const SIGN_COMMON_CLAUSES = [
   ["Governing law", "This agreement is governed by the laws of Ireland. The parties submit to the jurisdiction of the Irish courts."]
 ];
 
-/* Documents render as real pages. `sides` label the two signature columns; `org`/`addr` set the letterhead. */
+/* The practice's letterhead, set on every document so none falls back to a default. */
+const PRACTICE = { org: "DEMO DENTAL PRACTICE", addr: "Demo address, Ireland" };
+
+/* Documents render as real pages. `sides` label the two signature columns; `org`/`addr` set the letterhead.
+   Patient documents record a decision and a fee. The clinical explanation is always given in person by the dentist. */
 export const SIGN_DOCS = {
-  "trade-terms": {
-    title: "Trade Terms Agreement 2027", ref: "KB-TT-2027-014",
-    intro: "This agreement is made between Kilbride Group Ltd of Little Island, Cork (“Kilbride Group”) and Casey Builders Ltd of Carrigaline, Cork (“the Customer”). It sets the terms the Customer trades on for 2027.",
-    sides: ["For Kilbride Group Ltd", "For Casey Builders Ltd"],
+  "plan-acceptance": {
+    title: "Treatment Plan Acceptance, TP-031", ref: "TP-031", ...PRACTICE,
+    intro: "This form records that Seán Murphy (“the Patient”) accepts treatment plan TP-031 from Demo Dental Practice (“the Practice”), as presented by Dr Sinéad Kavanagh on 20 November 2026 and discussed again on 30 November 2026.",
+    sides: ["For the Practice", "Patient"],
     clauses: [
-      ["Trade account", "Kilbride Group will hold a trade account for the Customer with a credit limit of €40,000. Orders that take the balance over the limit are held until payment clears or the limit is raised in writing."],
-      ["Discount tiers", "Tier two pricing applies from €40,000 of annual spend and tier three from €90,000. Spend is measured on paid invoices in the calendar year and reviewed each quarter."],
-      ["Payment", "Invoices are due thirty days from the end of the month of delivery. Kilbride Group may place the account on stop if any invoice is more than thirty days past due."],
-      ["Delivery", "Orders placed before 14:00 on a working day are delivered the next day anywhere in Cork city and county. Site deliveries need a named contact and safe access for a 7.5 tonne vehicle."],
-      ["Returns", "Unused stock in its original packaging can be returned within thirty days for credit, less a 10% handling charge. Special-order items cannot be returned."]
+      ["Treatment", "Crown, upper right first molar, as described to the Patient in person by the dentist. Questions about the treatment itself are answered by the dentist, not by this form."],
+      ["Fee", "€950 in total. The fee covers the appointments set out in the plan. Any change to the plan is agreed with the Patient before it goes ahead."],
+      ["Payment", "Paid through the third-party patient finance option the Patient chose, or at each appointment. No payment is taken by this form."],
+      ["Consent", "The separate consent form for the crown is completed with the dentist before treatment starts."],
+      ["Changing your mind", "The Patient may withdraw at any time before treatment starts. Fees are only charged for appointments that have taken place."]
     ]
   },
-  "lease": {
-    title: "Lease Renewal, Unit 4 Ballincollig Business Park", ref: "HP-L-0447", org: "HEGARTY PROPERTY", addr: "South Mall, Cork",
-    intro: "This renewal is made between Hegarty Property Ltd of South Mall, Cork (“the Landlord”) and Kilbride Group Ltd of Little Island, Cork (“the Tenant”). It renews the lease of 1 February 2022 on the terms below.",
-    sides: ["For Hegarty Property Ltd", "For Kilbride Group Ltd"],
+  "associate": {
+    title: "Associate Dentist Agreement (draft)", ref: "AD-2027-01", ...PRACTICE,
+    intro: "Placeholder for the demo. This agreement will be made between Demo Dental Practice (“the Practice”) and [associate name] (“the Associate”). Terms in square brackets are still to agree.",
+    sides: ["For the Practice", "Associate"],
     clauses: [
-      ["Premises", "Unit 4, Ballincollig Business Park: a 1,850 sq m warehouse with trade counter, yard and twelve parking spaces, as outlined in red on the attached plan."],
-      ["Term", "Five years from 1 February 2027. The Tenant may end the lease at the end of year three by giving six months' written notice."],
-      ["Rent", "€148,000 a year plus VAT, paid quarterly in advance. Rent is reviewed to open market rent at the start of year four."],
-      ["Service charge", "The estate service charge is capped at €9,600 a year for the first three years and then follows actual cost."],
-      ["Repairs", "The Tenant keeps the interior in good repair. The Landlord stays responsible for the roof, the structure and the yard surface."]
+      ["Start date", "[Start date to agree], for an initial term of twelve months."],
+      ["Sessions", "[Number] clinical sessions a week in Surgery 1 or Surgery 2, set out in the diary a month ahead."],
+      ["Fees", "[Percentage] of fees collected for the Associate's own treatment, less laboratory costs, paid monthly."],
+      ["Indemnity and registration", "The Associate holds their own professional indemnity and registration throughout, and shows evidence of both before the first session."],
+      ["Practice systems", "The Associate follows the practice's administrative checklists in Pulse. Clinical decisions stay with the Associate."]
     ]
   },
-  "supply": {
-    title: "Supply Agreement 2027", ref: "MPS-SA-2027-031", org: "MUNSTER PLUMBING SUPPLIES", addr: "Kinsale Road, Cork",
-    intro: "This agreement is made between Munster Plumbing Supplies Ltd of Kinsale Road, Cork (“the Supplier”) and Kilbride Group Ltd of Little Island, Cork (“the Customer”).",
-    sides: ["For Munster Plumbing Supplies Ltd", "For Kilbride Group Ltd"],
+  "lab": {
+    title: "Laboratory Services Agreement 2027", ref: "ADL-2027-014", org: "ARDMORE DENTAL LABORATORY", addr: "Unit 6, Demo Business Park, Ireland",
+    intro: "This agreement is made between Ardmore Dental Laboratory Ltd (“the Laboratory”) and Demo Dental Practice (“the Practice”) for laboratory work from 1 January 2027.",
+    sides: ["For Ardmore Dental Laboratory Ltd", "For the Practice"],
     clauses: [
-      ["Products", "Boilers, cylinders, pipe and fittings listed in Schedule 1, delivered to the Customer's sites at Little Island, Ballincollig and Mallow."],
-      ["Pricing", "Schedule 1 prices are fixed for twelve months from 1 January 2027. Copper lines move monthly with the LME copper price."],
-      ["Volume rebate", "A 2.5% rebate applies to annual purchases above €600,000, paid as a credit note in February of the following year."],
-      ["Lead times", "Stock lines arrive within 48 hours of order. Non-stock lines arrive within ten working days unless the Supplier confirms otherwise in writing."],
-      ["Faulty goods", "Products meet the relevant IS EN standards. Faulty goods are replaced or credited within fourteen days of notice."]
+      ["Work", "Crowns, bridges, dentures and appliances made to each case's written prescription from the treating dentist."],
+      ["Collection", "Cases are collected from the Practice on Tuesdays and Thursdays and returned within seven working days, unless agreed otherwise for a case."],
+      ["Prices", "The 2026 price list holds until 31 March 2027, then moves with the Laboratory's published list on thirty days' notice."],
+      ["Remakes", "A case that doesn't fit is remade at no charge if it is returned within thirty days of delivery."],
+      ["Patient information", "Only the information each case needs is shared, and both parties keep it confidential."]
     ]
   },
-  "credit": {
-    title: "Trade Credit Application", ref: "KB-CA-2026-118",
-    intro: "This application is made by Fitzgerald Heating Ltd, company number 584213, of Mallow Road, Cork (“the Applicant”) to Kilbride Group Ltd for a trade account.",
-    sides: ["Approved for Kilbride Group Ltd", "For the Applicant"],
+  "consent": {
+    title: "Consent and Fee Agreement Template", ref: "CF-TPL-02", ...PRACTICE,
+    intro: "Template for recording a patient's decision on a treatment plan and the agreed fee. The dentist explains the treatment, the alternatives and the risks in person before this form is used.",
+    sides: ["For the Practice", "Patient"],
     clauses: [
-      ["Credit requested", "A limit of €15,000 on thirty-day terms, for plumbing and heating supplies collected from the trade counter or delivered to site."],
-      ["References", "Bank: AIB, Patrick Street, Cork. Trade: Munster Plumbing Supplies and Cork Electrical Wholesale, both trading with the Applicant since 2019."],
-      ["Retention of title", "Goods remain the property of Kilbride Group until they are paid for in full, even where they have been fitted."],
-      ["Late payment", "Overdue balances carry interest under the European Communities (Late Payment in Commercial Transactions) Regulations 2012."],
-      ["Credit checks", "The Applicant agrees to Kilbride Group running credit checks and sharing payment history with credit reference agencies."]
+      ["Plan", "[Plan reference and title], as explained by [dentist]."],
+      ["Fee", "[Total fee], paid [at each appointment / through patient finance]."],
+      ["Questions", "The patient has had the chance to ask the dentist questions and is happy to go ahead."],
+      ["Withdrawing", "The patient may withdraw before any stage starts. Fees are charged only for appointments that have taken place."]
+    ]
+  },
+  "consent-028": {
+    title: "Consent and Fee Agreement, TP-028", ref: "TP-028", ...PRACTICE,
+    intro: "This form records that Ann Marie Reilly (“the Patient”) accepts treatment plan TP-028, as explained in person by Dr David O'Malley on 6 November 2026.",
+    sides: ["For the Practice", "Patient"],
+    clauses: [
+      ["Plan", "Root canal and crown, lower left."],
+      ["Fee", "€1,240 in total, paid as treatment goes."],
+      ["Questions", "The Patient has had the chance to ask the dentist questions and is happy to go ahead."],
+      ["Withdrawing", "The Patient may withdraw before any stage starts. Fees are charged only for appointments that have taken place."]
+    ]
+  },
+  "deposit-policy": {
+    title: "Deposit Policy Sign-off", ref: "POL-2026-04", ...PRACTICE,
+    intro: "This sign-off records the deposit policy for new patient examinations and hygiene visits at Demo Dental Practice, effective 23 November 2026.",
+    sides: ["Practice manager", "Principal dentist"],
+    clauses: [
+      ["Deposit", "€20 for every new patient examination and every hygiene visit, taken by payment link when the booking is made."],
+      ["Applying it", "The deposit comes off the patient's bill at checkout."],
+      ["Unpaid links", "Reception checks unpaid links each morning and rings the patient before releasing the slot."],
+      ["Review", "Reviewed after three months against the missed appointment rate."]
+    ]
+  },
+  "waste": {
+    title: "Clinical Waste Collection Agreement", ref: "CCW-2026-221", org: "CARRAIG CLINICAL WASTE", addr: "Demo Industrial Estate, Ireland",
+    intro: "This agreement is made between Carraig Clinical Waste Ltd (“the Contractor”) and Demo Dental Practice (“the Practice”) for collection of clinical and sharps waste.",
+    sides: ["For Carraig Clinical Waste Ltd", "For the Practice"],
+    clauses: [
+      ["Collections", "Every second Wednesday before 10:00, with containers replaced at each collection."],
+      ["Records", "A consignment note is left at each collection and a copy emailed to the practice manager."],
+      ["Charges", "€96 a collection plus VAT, invoiced monthly."]
     ]
   },
   "variation": {
-    title: "Contract Variation, Senior Installer", ref: "KB-HR-2026-022",
-    intro: "This letter varies the contract of employment between Kilbride Group Ltd (“the Company”) and Séamus Byrne (“the Employee”) dated 4 April 2016. All other terms stay the same.",
-    sides: ["For Kilbride Group Ltd", "Employee"],
+    title: "Contract Variation, Dental Nurse", ref: "HR-2026-011", ...PRACTICE,
+    intro: "This letter varies the contract of employment between Demo Dental Practice (“the Practice”) and Méabh Tobin (“the Employee”). All other terms stay the same.",
+    sides: ["For the Practice", "Employee"],
     clauses: [
-      ["Role", "Senior installer, based at the Ballincollig depot, effective 1 December 2026."],
-      ["Pay", "Annual salary rises to €58,500, paid monthly. On-call weeks are paid at €180 each, on a rota of one week in four."],
-      ["Hours", "Thirty-nine hours a week across five days. Call-outs during an on-call week count toward overtime at time and a half."],
-      ["Vehicle", "A company van and fuel card for business use. Private use is limited to travel between home and the depot."],
-      ["Training", "The Company pays for RGII renewal and heat pump certification. Fees are repayable on a sliding scale if the Employee leaves within twelve months."]
-    ]
-  },
-  "site-access": {
-    title: "Site Access Agreement, Riverside Quarter", ref: "RD-SA-0912", org: "RIVERSIDE DEVELOPMENTS", addr: "Lapps Quay, Cork",
-    intro: "This agreement is made between Riverside Developments Ltd (“the Developer”) and Kilbride Group Ltd (“the Supplier”) for deliveries to the Riverside Quarter site on Monahan Road, Cork.",
-    sides: ["For Riverside Developments Ltd", "For Kilbride Group Ltd"],
-    clauses: [
-      ["Access", "Deliveries run Monday to Friday, 07:30 to 16:00, through Gate B. Vehicles over 7.5 tonnes need 24 hours' notice to the site office."],
-      ["Safety", "Drivers hold a current Safe Pass, wear site PPE and complete the site induction before their first delivery."],
-      ["Storage", "Materials may be stored in compound C2. They stay at the Supplier's risk until handed over to the Developer's foreman."],
-      ["Insurance", "The Supplier holds public liability cover of at least €6.5 million and provides a certificate on request."]
-    ]
-  },
-  "payment-plan": {
-    title: "Payment Plan Agreement", ref: "KB-PP-2026-007",
-    intro: "This agreement is made between Kilbride Group Ltd (“Kilbride Group”) and Dunne & Sons Ltd of Bishopstown, Cork (“the Customer”) to clear the overdue balance on the Customer's trade account.",
-    sides: ["For Kilbride Group Ltd", "For Dunne & Sons Ltd"],
-    clauses: [
-      ["Balance", "€28,410 is overdue across nine invoices, the oldest being INV-10233. The Customer accepts the balance as correct."],
-      ["Instalments", "Six monthly payments of €4,735 by direct debit, starting 15 December 2026."],
-      ["Account status", "The account stays on stop until two instalments clear. It then reopens with a €10,000 limit, with orders above that paid on delivery."],
-      ["Default", "If an instalment is more than seven days late, the full remaining balance falls due at once."],
-      ["Guarantee", "The personal guarantee in section four of the 2011 credit application stays in force until the balance is cleared."]
-    ]
-  },
-  "van-hire": {
-    title: "Vehicle Hire Agreement", ref: "CVR-H-5530", org: "CORK VAN RENTALS", addr: "Tramore Road, Cork",
-    intro: "This agreement is made between Cork Van Rentals Ltd (“the Owner”) and Kilbride Group Ltd (“the Hirer”) for the hire of the vehicles listed below.",
-    sides: ["For Cork Van Rentals Ltd", "For Kilbride Group Ltd"],
-    clauses: [
-      ["Vehicles", "Four Ford Transit Custom vans on twelve month hire from 6 January 2027, replacing Vans 01 to 04."],
-      ["Charges", "€1,140 per van per month including servicing and tyres. Fuel, tolls and fines are paid by the Hirer."],
-      ["Mileage", "36,000 km per van per year. Extra mileage is charged at €0.12 per km at the end of the hire."],
-      ["Insurance", "Fully comprehensive cover for named drivers aged 25 and over who have held a full licence for two years."]
-    ]
-  },
-  "framework": {
-    title: "Framework Agreement 2026", ref: "KB-FW-2026-003",
-    intro: "This framework is made between Kilbride Group Ltd and Casey Builders Ltd of Carrigaline, Cork. It sets the discount tiers and payment terms for 2026.",
-    sides: ["For Kilbride Group Ltd", "For Casey Builders Ltd"],
-    clauses: [
-      ["Discount tiers", "Tier two applies from €40,000 of annual spend. Casey Builders passed this threshold in August 2026."],
-      ["Pricing", "Prices follow the June supplier agreement with Munster Plumbing Supplies. Changes there flow through without a separate negotiation."],
-      ["Termination", "Either party may end the framework on sixty days' notice. Nothing here prevents the account being placed on stop for non-payment."]
-    ]
-  },
-  "quote": {
-    title: "Quote Acceptance, Q-2291", ref: "Q-2291",
-    intro: "Quote Q-2291 from Kilbride Group Ltd to Ó Riain Builders, Glanmire, for the heating package at Ashgrove, units 1 to 6. Signing below accepts the quote.",
-    sides: ["For Kilbride Group Ltd", "Accepted for the customer"],
-    clauses: [
-      ["Scope", "Six air-to-water heat pumps with cylinders, manifolds and underfloor pipework, delivered in two drops to suit the build programme."],
-      ["Price", "€61,880 plus VAT at 23%, held for thirty days from the date of the quote."],
-      ["Payment", "30% on acceptance. The balance is due thirty days after the final delivery."]
-    ]
-  },
-  "licence": {
-    title: "Licence Agreement, Mallow Yard", ref: "KB-LIC-2026-002",
-    intro: "This licence is made between Blackwater Estates Ltd (“the Licensor”) and Kilbride Group Ltd (“the Licensee”) for use of the yard at Annabella, Mallow.",
-    sides: ["For Blackwater Estates Ltd", "For Kilbride Group Ltd"],
-    clauses: [
-      ["Use", "Open storage of pipe, cylinders and building materials, and parking for up to six company vans."],
-      ["Fee", "€2,350 a month plus VAT, paid monthly in advance. The licence runs from month to month."],
-      ["Ending", "Either party may end the licence on one month's written notice. The yard is handed back clear of stock."]
+      ["Role", "Dental nurse, Surgery 2, effective 1 December 2026."],
+      ["Hours", "Four days a week, Monday to Thursday, 08:30 to 16:30."],
+      ["Pay", "Pay is adjusted pro rata to the new hours, paid monthly."]
     ]
   },
   "nda": {
-    title: "Mutual Non-Disclosure Agreement", ref: "KB-NDA-2026-019",
-    intro: "This agreement is made between Kilbride Group Ltd and Lee Valley Mechanical Ltd ahead of talks about a joint tender for the Mercy Hospital plant room upgrade.",
-    sides: ["For Kilbride Group Ltd", "For Lee Valley Mechanical Ltd"],
+    title: "Mutual Non-Disclosure Agreement", ref: "NDA-2026-03", ...PRACTICE,
+    intro: "This agreement is made between Demo Dental Practice and Coincidental's vendor team ahead of talks about the online booking module and API access.",
+    sides: ["For the Practice", "For the vendor"],
     clauses: [
-      ["Confidential information", "Pricing, supplier terms, drawings and anything marked confidential that either party shares during the talks."],
-      ["Use", "Confidential information is used only to prepare the joint tender, and shared only with staff who need it for that purpose."],
-      ["Duration", "These obligations last for two years from signing, whether or not the tender goes ahead."]
+      ["Confidential information", "System documentation, pricing and anything marked confidential that either party shares during the talks. No patient records are shared."],
+      ["Use", "Confidential information is used only to assess the online booking module and API access."],
+      ["Duration", "These obligations last for two years from signing."]
     ]
   }
 };
 
 /* What "From Canvas" offers. `doc` points at SIGN_DOCS. */
 export const SIGN_CANVAS_PICKS = [
-  { name: "Casey Builders framework 2026.pdf", where: "Clients / Casey Builders", meta: "2 pages", doc: "framework" },
-  { name: "Quote template.pdf", where: "Templates", meta: "2 pages", doc: "quote" },
-  { name: "Mallow yard licence.pdf", where: "Company OS / Property", meta: "2 pages", doc: "licence" },
-  { name: "Lee Valley Mechanical NDA.pdf", where: "Clients / Lee Valley Mechanical", meta: "2 pages", doc: "nda" }
+  { name: "Consent and fee agreement template.pdf", where: "Templates", meta: "2 pages", doc: "consent" },
+  { name: "Associate dentist agreement, draft.pdf", where: "Practice OS / Team", meta: "2 pages", doc: "associate" },
+  { name: "Deposit policy sign-off.pdf", where: "Practice OS / Front desk", meta: "1 page", doc: "deposit-policy" },
+  { name: "Coincidental vendor NDA.pdf", where: "Lab and suppliers", meta: "2 pages", doc: "nda" }
 ];
 
 /* Envelopes in the Sent list, newest work first. `party` is the signature column (0 left, 1 right). */
 export const SIGN_ENVELOPES = [
-  { id: "env-casey", title: "Casey Builders trade terms 2027", doc: "trade-terms", status: "waiting", sentAgo: 3 * D + 2 * H,
-    message: "Hi Dermot, here are the 2027 trade terms we went through on Tuesday. Sign where marked and they apply from 1 January. Martin",
+  { id: "env-tp031", title: "Treatment plan TP-031, Seán Murphy", doc: "plan-acceptance", status: "draft", editedAgo: 2 * H,
+    message: "Seán, here is the plan Dr Kavanagh went through with you, with the €950 fee and the finance option. Sign where marked once you're happy to go ahead. Aoife, Demo Dental Practice",
     signers: [
-      { name: "Martin Kilbride", email: "martin@kilbridegroup.ie", party: 0, me: true, state: "signed", signedAgo: 3 * D + 2 * H - 4 },
-      { name: "Dermot Casey", email: "dermot@caseybuilders.ie", party: 1, state: "viewed", viewedAgo: D + 3 * H }
+      { name: "Dr Sinéad Kavanagh", email: "sinead@practice.example", party: 0, state: "waiting" },
+      { name: "Seán Murphy", email: "sean.murphy@example.ie", party: 1, state: "waiting" }
     ] },
-  { id: "env-lease", title: "Ballincollig depot lease renewal", doc: "lease", status: "waiting", sentAgo: D + 5 * H,
-    message: "Brian, the renewal as agreed between the solicitors. Sign first and I'll countersign. Martin",
+  { id: "env-lab", title: "Ardmore lab services agreement 2027", doc: "lab", status: "waiting", sentAgo: D + 4 * H,
+    message: "David, the 2027 agreement with the same collection days. Signed on our side. Thanks, Cormac",
     signers: [
-      { name: "Brian Hegarty", email: "brian@hegartyproperty.ie", party: 0, state: "signed", viewedAgo: D + 2 * H, signedAgo: 20 * H },
-      { name: "Martin Kilbride", email: "martin@kilbridegroup.ie", party: 1, me: true, state: "waiting" }
+      { name: "Cormac Dineen", email: "cormac@ardmorelab.example", party: 0, state: "signed", viewedAgo: D + 3 * H, signedAgo: D + 3 * H },
+      { name: "Dr David O'Malley", email: "david@practice.example", party: 1, me: true, state: "waiting" }
     ] },
-  { id: "env-dunne", title: "Dunne & Sons payment plan", doc: "payment-plan", status: "draft", editedAgo: 7 * D + 2 * H, signers: [] },
-  { id: "env-vans", title: "Van fleet hire, Cork Van Rentals", doc: "van-hire", status: "draft", editedAgo: 2 * D + 4 * H,
-    message: "Declan, the hire agreement for the four Transits from January. Tom countersigns for us. Martin",
+  { id: "env-associate", title: "Associate dentist agreement", doc: "associate", status: "draft", editedAgo: 5 * D, signers: [] },
+  { id: "env-policy", title: "Deposit policy sign-off", doc: "deposit-policy", status: "signed", sentAgo: 10 * D,
+    message: "David, the deposit policy we agreed this morning. Aoife",
     signers: [
-      { name: "Declan Murphy", email: "declan@corkvanrentals.ie", party: 0, state: "waiting" },
-      { name: "Tom Walsh", email: "tom@kilbridegroup.ie", party: 1, state: "waiting" }
+      { name: "Aoife Malone", email: "aoife@practice.example", party: 0, state: "signed", signedAgo: 10 * D - 5 },
+      { name: "Dr David O'Malley", email: "david@practice.example", party: 1, me: true, state: "signed", viewedAgo: 10 * D - 40, signedAgo: 10 * D - 45 }
     ] },
-  { id: "env-seamus", title: "Séamus Byrne contract variation", doc: "variation", status: "signed", sentAgo: 9 * D,
-    message: "Séamus, your updated contract with the new rate and on-call terms. Martin",
+  { id: "env-meabh", title: "Méabh Tobin contract variation", doc: "variation", status: "signed", sentAgo: 16 * D,
+    message: "Méabh, your updated contract for the four-day week from December. David",
     signers: [
-      { name: "Martin Kilbride", email: "martin@kilbridegroup.ie", party: 0, me: true, state: "signed", signedAgo: 9 * D - 10 },
-      { name: "Séamus Byrne", email: "seamus@kilbridegroup.ie", party: 1, state: "signed", viewedAgo: 8 * D + 6 * H, signedAgo: 8 * D }
+      { name: "Dr David O'Malley", email: "david@practice.example", party: 0, me: true, state: "signed", signedAgo: 16 * D - 10 },
+      { name: "Méabh Tobin", email: "meabh@practice.example", party: 1, state: "signed", viewedAgo: 15 * D + 6 * H, signedAgo: 15 * D }
     ] },
-  { id: "env-munster", title: "Munster Plumbing supply agreement 2027", doc: "supply", status: "signed", sentAgo: 16 * D,
-    message: "Cathal, the 2027 supply agreement with the copper clause as discussed. Martin",
+  { id: "env-tp028", title: "Consent and fee agreement, TP-028", doc: "consent-028", status: "signed", sentAgo: 21 * D,
+    message: "Ann Marie, the plan and fee Dr O'Malley went through with you. Sign where marked when you're ready. Aoife",
     signers: [
-      { name: "Cathal Moore", email: "cathal@munsterplumbing.ie", party: 0, state: "signed", viewedAgo: 15 * D + 4 * H, signedAgo: 13 * D + 2 * H },
-      { name: "Martin Kilbride", email: "martin@kilbridegroup.ie", party: 1, me: true, state: "signed", signedAgo: 13 * D }
+      { name: "Dr David O'Malley", email: "david@practice.example", party: 0, me: true, state: "signed", signedAgo: 21 * D - 10 },
+      { name: "Ann Marie Reilly", email: "ann.marie.reilly@example.ie", party: 1, state: "signed", viewedAgo: 21 * D - 60, signedAgo: 21 * D - 2 * H }
     ] },
-  { id: "env-fitz", title: "Fitzgerald Heating credit application", doc: "credit", status: "signed", sentAgo: 22 * D,
-    message: "Máire, the credit application for your new account. Aoife countersigns once the references are back. Martin",
+  { id: "env-waste", title: "Clinical waste collection agreement", doc: "waste", status: "signed", sentAgo: 30 * D,
+    message: "Dr O'Malley, the collection agreement as discussed. Ronan",
     signers: [
-      { name: "Máire Fitzgerald", email: "maire@fitzheating.ie", party: 1, state: "signed", viewedAgo: 22 * D - 50, signedAgo: 21 * D + 3 * H },
-      { name: "Aoife Nolan", email: "aoife@kilbridegroup.ie", party: 0, state: "signed", signedAgo: 21 * D }
-    ] },
-  { id: "env-riverside", title: "Riverside Developments site access agreement", doc: "site-access", status: "signed", sentAgo: 30 * D,
-    message: "Gráinne, the site access agreement for deliveries to Riverside Quarter. Martin",
-    signers: [
-      { name: "Gráinne Walsh", email: "grainne@riversidedev.ie", party: 0, state: "signed", viewedAgo: 30 * D - 40, signedAgo: 29 * D + H },
-      { name: "Martin Kilbride", email: "martin@kilbridegroup.ie", party: 1, me: true, state: "signed", signedAgo: 29 * D }
+      { name: "Ronan Kiely", email: "ronan@carraigwaste.example", party: 0, state: "signed", viewedAgo: 30 * D - 30, signedAgo: 30 * D - H },
+      { name: "Dr David O'Malley", email: "david@practice.example", party: 1, me: true, state: "signed", signedAgo: 29 * D }
     ] }
 ];

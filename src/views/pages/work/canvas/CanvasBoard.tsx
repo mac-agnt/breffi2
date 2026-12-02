@@ -12,7 +12,8 @@ type Props = {
 const eur = (n: number) => "€" + Math.round(n).toLocaleString("en-IE");
 const TAGS = ["High", "Medium", "Low"];
 const tagTone = (t?: string): Tone => (t === "High" ? "bad" : t === "Medium" ? "warn" : "neutral");
-const WHO = ["me", "aoife", "tom", "niamh", "seamus"];
+/* Everyone in CANVAS_PEOPLE who is a person (the Uploaded and Signatures owners have no initials). */
+const WHO = Object.keys(PEOPLE).filter((k) => PEOPLE[k].initials);
 
 export function Avatar({ who, size = 22 }: { who: string; size?: number }) {
   const p = PEOPLE[who];
