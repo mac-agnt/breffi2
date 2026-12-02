@@ -105,13 +105,7 @@ const NAV = (() => {
     flat: top.concat([board], practice, work)};
 })();
 /* Practice pages whose tabs nest in the rail. The tab lives in the dental store's ui (key). */
-const PRACTICE_TABS = {
-  FrontDesk: {key:"frontdesk", tabs:[["enquiries","Enquiries"],["today","Check-in and out"]]},
-  Diary: {key:"diary", tabs:[["day","Day"],["week","Week"],["waitlist","Waitlist"],["rules","Booking rules"]]},
-  Clinical: {key:"clinical", tabs:[["today","Today's list"],["playbooks","Procedure playbooks"],["improvement","Improvement"]]},
-  Growth: {key:"growth", tabs:[["funnel","Funnel"],["recalls","Recalls"],["reviews","Review requests"]]},
-  Finance: {key:"finance", tabs:[["today","Today"],["invoices","Invoices and balances"],["close","Daily close"]]},
-};
+const PRACTICE_TABS = { FrontDesk:{key:"frontdesk",tabs:[["overview","Overview"],["enquiries","Enquiries"],["today","Check-in and out"],["comms","Calls and messages"]]}, Diary:{key:"diary",tabs:[["day","Day"],["week","Week"],["waitlist","Waitlist"],["capacity","Capacity"],["online","Online booking"],["rules","Booking rules"]]}, Patients:{key:"patients",tabs:[["directory","Directory"],["journey","Journey"],["plans","Treatment plans"],["followups","Follow-ups"],["documents","Documents"]]}, Clinical:{key:"clinical",tabs:[["today","Today's list"],["playbooks","Procedure playbooks"],["adoption","Adoption"],["exceptions","Exceptions"],["improvement","Improvement"]]}, Growth:{key:"growth",tabs:[["overview","Overview"],["funnel","Funnel"],["recalls","Recalls"],["reviews","Review requests"],["campaigns","Campaigns"]]}, Finance:{key:"finance",tabs:[["today","Today"],["payments","Payments"],["invoices","Invoices and balances"],["close","Daily close"],["export","Export"]]} };
 const IS_PRACTICE = (p) => PRACTICE_PAGES.some(x => x.page === p);
 /* Template approvals and inbox items whose truth lives in the practice store. */
 const DENTAL_APPROVALS = ["a-sop","a-recall","a-close","a-policy"];
@@ -3123,9 +3117,14 @@ export default class PulseLogic extends DCLogic {
     const practiceCount = (pg, tab) => {
       const n = pg === "FrontDesk" && tab === "enquiries" ? dstate.enquiries.filter(e => e.status === "new").length
         : pg === "Diary" && tab === "waitlist" ? dstate.waitlist.filter(w => w.status === "waiting").length
-        : pg === "Clinical" && tab === "improvement" ? dstate.exceptions.filter(e => e.status === "open").length
+        : pg === "Clinical" && tab === "exceptions" ? dstate.exceptions.filter(e => e.status === "open").length
+        : pg === "Clinical" && tab === "improvement" ? dstate.sops.filter(x => x.versions.some(v => v.status === "pending")).length
         : pg === "Growth" && tab === "recalls" ? dstate.recalls.filter(r => r.status === "drafted" || r.status === "due").length
-        : pg === "Finance" && tab === "close" ? dstate.closes.filter(c => c.status !== "reconciled").length : 0;
+        : pg === "Finance" && tab === "close" ? dstate.closes.filter(c => c.status !== "reconciled").length
+        : pg === "FrontDesk" && tab === "comms" ? dstate.comms.filter(c => c.status === "callback").length
+        : pg === "Clinical" && tab === "adoption" ? dstate.acks.filter(a => a.status === "pending").length
+        : pg === "Growth" && tab === "campaigns" ? dstate.campaigns.filter(c => c.status !== "sent").length
+        : pg === "Patients" && tab === "plans" ? dstate.patients.filter(p => p.plan && (p.plan.status === "presented" || p.plan.status === "proposed")).length : 0;
       return n ? String(n) : "";
     };
     const navLabel = (p) => (NAV.flat.find(n => n.page === p) || {label:p}).label;

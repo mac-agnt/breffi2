@@ -1,4 +1,4 @@
-/* Growth and retention: the enquiry funnel, recalls and review requests.
+/* Growth and retention: an overview, the enquiry funnel, recalls, review requests and campaigns.
    Drafted, approved, sent (simulated) and booked are kept distinct; held means a person has to
    decide something first. Nothing here sends a real message. Styles: practice-growth.css. */
 
@@ -6,11 +6,12 @@ import { useState, type CSSProperties, type ReactNode } from "react";
 import { Btn, Card, Chip, PageHead, SectionHead, Seg, type Tone } from "../../components/ui";
 import {
   useDental, setUi, openPage, openPatient, openKpi, approveRecalls, sendRecalls, draftRecall, editRecallDraft, markRecallBooked, reviewAction, staffName,
+  campaignAudience, campaignAction, draftCampaign,
 } from "../../logic/dental/store";
 import { KPIS, judge } from "../../logic/dental/kpis";
 import { addDays } from "../../logic/dental/format";
-import type { DentalState, Enquiry, Recall, ReviewRequest } from "../../logic/dental/types";
-import { Page, Act, More, Fig, Proposal, Simulated, pname, tshort, fmtDay } from "./common";
+import type { Campaign, DentalState, Enquiry, Recall, ReviewRequest } from "../../logic/dental/types";
+import { Page, Act, More, Fig, Proposal, Simulated, G, Gl, pname, tshort, fmtDay } from "./common";
 import "../../styles/practice-growth.css";
 
 type Tab = DentalState["ui"]["growth"];
@@ -255,6 +256,171 @@ function Reviews() {
   );
 }
 
+/* ── overview ────────────────────────────────────────────────────────────── */
+
+function Tile({ label, value, note, tone, onClick, i }: { label: string; value: ReactNode; note: string; tone?: Tone; onClick: () => void; i: number }) {
+  return (
+    <button type="button" className={"gr-tile" + (tone ? " is-" + tone : "")} style={{ "--i": i } as CSSProperties} onClick={onClick}>
+      <span className="gr-tile-label">{label}</span>
+      <b className="gr-tile-value pr-num">{value}</b>
+      <span className="gr-tile-note">{note}<Gl d={G.arrow} size={13} /></span>
+    </button>
+  );
+}
+
+const RECALL_ORDER: Recall["status"][] = ["due", "drafted", "approved", "sent", "booked", "held"];
+const RECALL_SHORT: Record<Recall["status"], string> = { due: "Due", drafted: "Drafted", approved: "Approved", sent: "Sent (simulated)", booked: "Booked", held: "Held" };
+
+function Overview() {
+  const s = useDental();
+  const conv = KPIS.find((k) => k.id === "conversion")!;
+  const v = conv.compute(s);
+  const verdict = judge(conv, v, s.kpiTargets.conversion);
+  const go = (growth: Tab) => setUi({ growth });
+  const openEnq = s.enquiries.filter((e) => e.status === "new" || e.status === "contacted" || e.status === "waitlist").length;
+  const rc = (st: Recall["status"]) => s.recalls.filter((r) => r.status === st).length;
+  const revWaiting = s.reviews.filter((r) => r.status === "drafted" || r.status === "approved").length;
+  const cmpWaiting = s.campaigns.filter((c) => c.status !== "sent").length;
+  const proposals = s.actions.filter((x) => x.agent === "recall" && x.status === "proposed");
+  const sources = [...new Set(s.enquiries.map((e) => e.source))]
+    .map((src) => { const rows = s.enquiries.filter((e) => e.source === src); return { src, total: rows.length, booked: rows.filter((e) => e.status === "booked").length }; })
+    .sort((a, b) => b.total - a.total);
+  const maxSrc = Math.max(1, ...sources.map((x) => x.total));
+  const maxRc = Math.max(1, ...RECALL_ORDER.map(rc));
+
+  return (
+    <div className="gr-stack">
+      <div className="gr-tiles">
+        <Tile i={0} label="Enquiry to booking, 30 days" value={v.display} note={verdict.text} tone={verdict.tone === "neutral" ? undefined : verdict.tone} onClick={() => go("funnel")} />
+        <Tile i={1} label="Open enquiries" value={openEnq} note="New, contacted or waitlisted" onClick={() => openPage("FrontDesk", { frontdesk: "enquiries" })} />
+        <Tile i={2} label="Recalls to approve" value={rc("drafted")} note={rc("due") + " due, " + rc("held") + " held"} tone={rc("drafted") ? "warn" : undefined} onClick={() => go("recalls")} />
+        <Tile i={3} label="Review requests" value={revWaiting} note="Drafted or approved" onClick={() => go("reviews")} />
+        <Tile i={4} label="Campaigns" value={cmpWaiting} note={cmpWaiting ? "Waiting to approve or send" : "Nothing waiting"} onClick={() => go("campaigns")} />
+      </div>
+
+      {proposals.length > 0 && proposals.map((x) => <Proposal key={x.id} action={x} />)}
+
+      <div className="gr-two">
+        <Card title="Recall to booking" meta={s.recalls.length + " recalls set by the clinicians"}
+          actions={<Btn size="sm" variant="ghost" onClick={() => go("recalls")}>Open recalls</Btn>}>
+          <div className="gr-bars">
+            {RECALL_ORDER.map((st, i) => {
+              const n = rc(st);
+              return (
+                <button key={st} type="button" className={"gr-barrow is-" + st} style={{ "--i": i } as CSSProperties} onClick={() => go("recalls")}>
+                  <span>{RECALL_SHORT[st]}</span>
+                  <i><em style={{ width: (n / maxRc) * 100 + "%" }} /></i>
+                  <b className="pr-num">{n}</b>
+                </button>
+              );
+            })}
+          </div>
+          <p className="gr-small">Care preferences decide recalls. Held means a person has to decide something before any message.</p>
+        </Card>
+        <Card title="Where enquiries come from" meta={"Booked of logged, " + s.enquiries.length + " itemised"}
+          actions={<Btn size="sm" variant="ghost" onClick={() => go("funnel")}>Open funnel</Btn>}>
+          <div className="gr-bars">
+            {sources.map((x, i) => (
+              <button key={x.src} type="button" className="gr-barrow is-source" style={{ "--i": i } as CSSProperties} onClick={() => go("funnel")}>
+                <span>{x.src}</span>
+                <i><em style={{ width: (x.total / maxSrc) * 100 + "%" }} /><em className="is-booked" style={{ width: (x.booked / maxSrc) * 100 + "%" }} /></i>
+                <b className="pr-num">{x.booked}/{x.total}</b>
+              </button>
+            ))}
+          </div>
+          <p className="gr-small">No advertising spend is recorded, so there's no cost per enquiry.</p>
+        </Card>
+      </div>
+    </div>
+  );
+}
+
+/* ── campaigns ───────────────────────────────────────────────────────────── */
+
+const CMP_STATUS: Record<Campaign["status"], [string, Tone]> = { draft: ["Draft, needs approval", "warn"], approved: ["Approved, not sent", "accent"], sent: ["Sent (simulated)", "info"] };
+const CMP_CHANNELS = ["SMS", "Email", "Google Business Profile", "Referral card", "Letter"];
+const proposer = (s: DentalState, by: string) => staffName(s, by) + (by.startsWith("agent:") ? " agent" : "");
+
+function Campaigns() {
+  const s = useDental();
+  const now = campaignAudience(s);
+  const blank = { name: "", goal: "", channel: CMP_CHANNELS[0] };
+  const [f, setF] = useState(blank);
+  const [tried, setTried] = useState(false);
+  const order: Campaign["status"][] = ["draft", "approved", "sent"];
+  const rows = s.campaigns.slice().sort((a, b) => order.indexOf(a.status) - order.indexOf(b.status));
+  const save = () => {
+    setTried(true);
+    if (!f.name.trim()) return;
+    if (draftCampaign(f)) { setF(blank); setTried(false); }
+  };
+
+  return (
+    <div className="gr-stack">
+      <Card>
+        <div className="gr-aud">
+          <Fig label="Would go to now" value={String(now.audience)} note="said yes to marketing" />
+          <Fig label="Left out by preference" value={String(now.excluded)} note="said no, or not asked yet" />
+          <p className="gr-small gr-aud-note">A campaign goes only to patients who said yes to marketing. The count is taken when it's sent. Recalls and care messages never use this list, and no campaign targets anyone on health details.</p>
+        </div>
+      </Card>
+
+      <div className="gr-cmp">
+        <Card pad={false} title="Campaigns" meta={rows.length + " in all, " + rows.filter((c) => c.status !== "sent").length + " waiting"}>
+          <div className="gr-cmp-list">
+            {rows.length === 0 && <p className="gr-pad pr-muted">No campaigns yet. Draft one to put it up for approval.</p>}
+            {rows.map((c, i) => {
+              const [label, tone] = CMP_STATUS[c.status];
+              return (
+                <div key={c.id} className="gr-cmp-row" style={{ "--i": i } as CSSProperties}>
+                  <span className="gr-cmp-main">
+                    <b>{c.name}</b>
+                    <small>{c.goal}</small>
+                    <small className="gr-cmp-meta">
+                      {c.id}, {c.channel}. Proposed by {proposer(s, c.by)}{c.decidedBy ? ", approved by " + staffName(s, c.decidedBy) : ""}.
+                      {c.status === "sent" ? " Sent " + (c.sentAt || "") + " to " + c.audience + ", " + c.excluded + " left out by preference." : ""}
+                    </small>
+                  </span>
+                  <Chip tone={tone}>{label}</Chip>
+                  <span className="gr-actions">
+                    {c.status === "draft" && <Act perm="review:approve" size="sm" variant="primary" onClick={() => campaignAction(c.id, "approve")}>Approve</Act>}
+                    {c.status === "approved" && <Act perm="review:approve" size="sm" variant="primary" onClick={() => campaignAction(c.id, "send")}>Send (simulated)</Act>}
+                    {c.status === "sent" && <span className="pr-muted">Done</span>}
+                  </span>
+                </div>
+              );
+            })}
+          </div>
+        </Card>
+
+        <Card title="Draft a campaign" meta="It waits for approval before it goes">
+          <div className="gr-form">
+            <label className="pr-field">
+              <span>Name</span>
+              <input value={f.name} onChange={(e) => setF((x) => ({ ...x, name: e.target.value }))} placeholder="Spring hygiene reminder" />
+              {tried && !f.name.trim() && <small className="is-bad">Give the campaign a name.</small>}
+            </label>
+            <label className="pr-field">
+              <span>Who it's for</span>
+              <input value={f.goal} onChange={(e) => setF((x) => ({ ...x, goal: e.target.value }))} placeholder="Patients who said yes to marketing" />
+            </label>
+            <label className="pr-field">
+              <span>Channel</span>
+              <select value={f.channel} onChange={(e) => setF((x) => ({ ...x, channel: e.target.value }))}>
+                {CMP_CHANNELS.map((c) => <option key={c}>{c}</option>)}
+              </select>
+            </label>
+            <div className="gr-form-foot">
+              <Act perm="review:approve" variant="primary" onClick={save}>Save draft</Act>
+            </div>
+            <Simulated>Campaigns are simulated. Nothing is sent and no ad spend is recorded.</Simulated>
+          </div>
+        </Card>
+      </div>
+    </div>
+  );
+}
+
 /* ── page ────────────────────────────────────────────────────────────────── */
 
 export default function Growth() {
@@ -264,21 +430,27 @@ export default function Growth() {
   const drafted = s.recalls.filter((r) => r.status === "drafted").length;
   const held = s.recalls.filter((r) => r.status === "held").length;
   const reviewsWaiting = s.reviews.filter((r) => r.status === "drafted" || r.status === "approved").length;
+  const campaignsWaiting = s.campaigns.filter((c) => c.status !== "sent").length;
   const sub = s.enquiries.length + " enquiries logged, " + open + " still open. " + s.recalls.length + " recalls due: " + drafted + " drafted, " + held + " held. "
-    + (reviewsWaiting ? plural(reviewsWaiting, "review request") + " waiting." : "No review requests waiting.");
+    + (reviewsWaiting ? plural(reviewsWaiting, "review request") + " waiting." : "No review requests waiting.")
+    + (campaignsWaiting ? " " + plural(campaignsWaiting, "campaign") + " waiting." : "");
   return (
     <Page>
       <PageHead title="Growth and retention" sub={sub}>
         <Seg label="Growth view" value={tab} onPick={(id) => setUi({ growth: id as Tab })}
           items={[
+            { id: "overview", label: "Overview" },
             { id: "funnel", label: "Funnel" },
             { id: "recalls", label: "Recalls", count: drafted ? String(drafted) : "" },
             { id: "reviews", label: "Review requests", count: reviewsWaiting ? String(reviewsWaiting) : "" },
+            { id: "campaigns", label: "Campaigns", count: campaignsWaiting ? String(campaignsWaiting) : "" },
           ]} />
       </PageHead>
+      {tab === "overview" && <Overview />}
       {tab === "funnel" && <Funnel />}
       {tab === "recalls" && <Recalls />}
       {tab === "reviews" && <Reviews />}
+      {tab === "campaigns" && <Campaigns />}
     </Page>
   );
 }

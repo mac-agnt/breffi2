@@ -13,8 +13,10 @@ import "../../styles/practice-finance.css";
 type Tab = DentalState["ui"]["finance"];
 const TABS: { id: Tab; label: string }[] = [
   { id: "today", label: "Today" },
+  { id: "payments", label: "Payments" },
   { id: "invoices", label: "Invoices and balances" },
   { id: "close", label: "Daily close" },
+  { id: "export", label: "Export" },
 ];
 export const METHODS: { id: PayMethod; label: string; key: keyof DailyClose["observed"] }[] = [
   { id: "card (POS)", label: "Card terminal", key: "card" },
@@ -135,6 +137,95 @@ function Today() {
   );
 }
 
+/* ── payments ledger ─────────────────────────────────────────────────────── */
+
+const PAY_ALL_COLS = "112px 86px minmax(0,1fr) minmax(0,.9fr) minmax(0,1.2fr) minmax(0,1fr) 84px 96px";
+
+function Payments() {
+  const s = useDental();
+  const days = Array.from(new Set(s.payments.map((p) => p.date))).sort((a, b) => b.localeCompare(a));
+  const [day, setDay] = useState<string>(days.includes(s.clock.date) ? s.clock.date : days[0] || "all");
+  const rows = s.payments
+    .filter((p) => day === "all" || p.date === day)
+    .slice()
+    .sort((a, b) => b.date.localeCompare(a.date) || b.at - a.at);
+  const posted = rows.filter((p) => p.posted);
+  const unposted = rows.filter((p) => !p.posted);
+  const deposits = posted.filter((p) => p.depositId);
+  const scope = day === "all" ? "every day in the demo" : day === s.clock.date ? "today, to " + hhmm(s.clock.at) : fmtDay(day);
+  return (
+    <>
+      <SectionHead title="Payments ledger" meta={plural(rows.length, "payment") + ", " + scope}
+        actions={<Seg size="sm" label="Day" value={day} onPick={setDay}
+          items={days.slice(0, 4).map((d) => ({ id: d, label: d === s.clock.date ? "Today" : fmtDay(d) })).concat([{ id: "all", label: "All" }])} />} />
+      <div className="ui-grid is-4 fi-figs">
+        <Card><Fig label="In the ledger" value={eur(sum(posted))} note={plural(posted.length, "payment") + " posted"} /></Card>
+        <Card><Fig label="Deposits" value={eur(sum(deposits))} note={deposits.length ? "Held until checkout, then applied once" : "None in this period"} /></Card>
+        <Card><Fig label="Not posted" value={eur(sum(unposted))} tone={unposted.length ? "warn" : "ok"} note={unposted.length ? plural(unposted.length, "receipt") + " to post at the close" : "Everything is in the ledger"} /></Card>
+        <Card><Fig label="Largest method" value={(() => { const top = METHODS.map((m) => ({ m, v: sum(posted.filter((p) => p.method === m.id)) })).sort((a, b) => b.v - a.v)[0]; return top && top.v ? top.m.label : "None"; })()} note="By value, posted only" /></Card>
+      </div>
+
+      <div className="fi-split is-pay">
+        <Card title="By method" meta="Posted payments only">
+          <div className="fi-methods">
+            {METHODS.map((m) => {
+              const xs = posted.filter((p) => p.method === m.id);
+              return (
+                <div key={m.id} className="fi-method">
+                  <span>{m.label}</span>
+                  <span className="fi-dim">{xs.length ? plural(xs.length, "payment") : "None"}</span>
+                  <b className="pr-num">{eur(sum(xs))}</b>
+                </div>
+              );
+            })}
+            <div className="fi-method is-total">
+              <span>Total</span>
+              <span />
+              <b className="pr-num">{eur(sum(posted))}</b>
+            </div>
+          </div>
+        </Card>
+        <Card title="How the ledger works">
+          <ul className="fi-notes">
+            <li>Every receipt links to its patient and to the invoice or deposit it paid.</li>
+            <li>A deposit is an advance payment. Checkout applies it to the invoice once, so it never counts twice.</li>
+            <li>A receipt taken but not entered shows as not posted until the daily close posts it.</li>
+            <li>Card numbers are never stored here.</li>
+          </ul>
+          {unposted.length > 0 && (
+            <div className="fi-row-end"><Btn size="sm" onClick={() => setUi({ finance: "close" })}>Open the daily close</Btn></div>
+          )}
+        </Card>
+      </div>
+
+      <Card pad={false}>
+        <div className="ui-table" style={{ "--cols": PAY_ALL_COLS } as CSSProperties}>
+          <div className="ui-tr is-head">
+            <span className="ui-td">When</span><span className="ui-td">Payment</span><span className="ui-td">Method</span><span className="ui-td">Reference</span>
+            <span className="ui-td">Patient</span><span className="ui-td">For</span><span className="ui-td is-num">Amount</span><span className="ui-td is-end">Ledger</span>
+          </div>
+          {rows.map((p, i) => (
+            <div key={p.id} className="ui-tr" style={{ "--i": i } as CSSProperties}>
+              <span className="ui-td pr-num">{p.date === s.clock.date ? "Today" : fmtDay(p.date)}, {hhmm(p.at)}</span>
+              <span className="ui-td"><b className="fi-id">{p.id}</b></span>
+              <span className="ui-td">{p.method}</span>
+              <span className="ui-td fi-dim">{p.ref}</span>
+              <span className="ui-td">{patientLabel(s, p.patientId)}</span>
+              <span className="ui-td">
+                {p.invoiceId ? <button type="button" className="fi-link" onClick={() => openInvoice(p.invoiceId!)}>{p.invoiceId}</button> : <span className="fi-dim">{p.depositId ? "Deposit " + p.depositId : p.note || ""}</span>}
+              </span>
+              <span className="ui-td is-num">{eur(p.amount, true)}</span>
+              <span className="ui-td is-end">{p.posted ? <Chip tone="ok">Posted</Chip> : <Chip tone="warn">Not posted</Chip>}</span>
+            </div>
+          ))}
+          {rows.length === 0 && <div className="ui-tr"><span className="ui-td fi-dim">No payments on this day.</span></div>}
+        </div>
+      </Card>
+      <Simulated>Card terminal, payment links and finance settlements are simulated. No real money moves.</Simulated>
+    </>
+  );
+}
+
 function Invoices() {
   const s = useDental();
   const [filter, setFilter] = useState<"owing" | "all" | "paid">("owing");
@@ -202,7 +293,7 @@ function Invoices() {
   );
 }
 
-function Export() {
+function ExportCard() {
   const s = useDental();
   const end = "2026-11-27";
   const [from, setFrom] = useState(addDays(end, -4));
@@ -255,6 +346,55 @@ function Export() {
       </div>
       <Simulated>The file downloads in this browser. Nothing is sent to an accounting package from this demo.</Simulated>
     </Card>
+  );
+}
+
+/* ── export ──────────────────────────────────────────────────────────────── */
+
+const CSV_COLS: [string, string][] = [
+  ["date", "The day the payment was taken"],
+  ["time", "When it was taken, 24 hour"],
+  ["payment_id", "The ledger line, for queries"],
+  ["method", "Card terminal, cash, payment link or finance settlement"],
+  ["reference", "Terminal batch, receipt or provider reference"],
+  ["invoice", "The invoice it paid, when there is one"],
+  ["amount_eur", "Euro, two decimals"],
+];
+
+function ExportTab() {
+  const s = useDental();
+  const past = s.events.filter((e) => /ledger exported/i.test(e.title));
+  return (
+    <div className="fi-split is-export">
+      <ExportCard />
+      <div className="fi-stack">
+        <Card title="What the accountant gets" meta="Financial columns only">
+          <ul className="fi-cols">
+            {CSV_COLS.map(([c, d]) => (
+              <li key={c}><code>{c}</code><span>{d}</span></li>
+            ))}
+          </ul>
+          <p className="fi-body fi-gap">No patient names, contact details or clinical notes go in the file. Only posted lines count, so a receipt waiting at the daily close stays out until it is posted.</p>
+          {s.closes.some((c) => c.status !== "reconciled") && (
+            <div className="fi-row-end"><Btn size="sm" onClick={() => setUi({ finance: "close" })}>Open the daily close</Btn></div>
+          )}
+        </Card>
+        <Card title="Exports" meta={past.length ? plural(past.length, "export") + " this session" : "None yet this session"}>
+          {past.length ? (
+            <ul className="fi-audit is-tight">
+              {past.map((e) => (
+                <li key={e.id}>
+                  <span className="fi-dim pr-num">{fmtDay(e.date)}, {hhmm(e.at)}</span>
+                  <div><b>{e.detail}</b><small>{e.actor}</small></div>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="fi-dim fi-pad">Each download is recorded here and on the close's audit trail.</p>
+          )}
+        </Card>
+      </div>
+    </div>
   );
 }
 
@@ -353,7 +493,15 @@ function Close() {
       </div>
 
       <SectionHead title="Export" meta="For the accountant" />
-      <Export />
+      <Card>
+        <div className="fi-alert is-plain">
+          <div>
+            <b>Posted ledger lines for any period, as a CSV</b>
+            <p>{done ? "Friday is reconciled, so the file now carries every receipt." : "Post the missing receipt first and Friday's file carries every receipt."}</p>
+          </div>
+          <Btn size="sm" onClick={() => setUi({ finance: "export" })} icon={<Gl d={G.download} size={13} />}>Open export</Btn>
+        </div>
+      </Card>
 
       <SectionHead title="Audit trail" meta={plural(audit.length, "event")} />
       <Card pad={false}>
@@ -390,14 +538,16 @@ export default function Finance() {
       <PageHead
         title="Finance"
         sub={eur(collected) + " collected today, " + plural(owing, "invoice") + " with a balance, " + (open ? plural(open, "close") + " to reconcile" : "every close reconciled") + ". Collections, not profit."}
-        actions={can(s, "export").ok ? <Btn onClick={() => setUi({ finance: "close" })} icon={<Gl d={G.download} size={13} />}>Export ledger</Btn> : undefined}
+        actions={can(s, "export").ok && tab !== "export" ? <Btn onClick={() => setUi({ finance: "export" })} icon={<Gl d={G.download} size={13} />}>Export ledger</Btn> : undefined}
       >
         <Seg label="Finance view" value={tab} onPick={(id) => setUi({ finance: id as Tab })}
           items={TABS.map((t) => ({ id: t.id, label: t.label, count: t.id === "close" && open ? open : t.id === "invoices" && owing ? owing : undefined }))} />
       </PageHead>
       {tab === "today" && <Today />}
+      {tab === "payments" && <Payments />}
       {tab === "invoices" && <Invoices />}
       {tab === "close" && <Close />}
+      {tab === "export" && <ExportTab />}
     </Page>
   );
 }

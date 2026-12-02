@@ -136,9 +136,55 @@ S.setTarget("missedRate", 6);
 check("Target edit is logged and history is untouched", st().kpiTargets.missedRate === 6 && st().targetLog[0]?.from === 5 && JSON.stringify(kpiOf("missedRate")!.history) === JSON.stringify(hist));
 check("Patient return rate is Unavailable, not zero", kpiOf("retention")!.compute(st()).value === null);
 
+/* ── contact log, acknowledgements, campaigns, online booking, plans ───────── */
+S.setRole("owner");
+const c0 = st().comms.length;
+S.sendTemplate("TPL-5", "PT-1045");
+check("Review request refused for a patient who said no to marketing", st().comms.length === c0);
+S.sendTemplate("TPL-1", "PT-1045");
+check("Text refused for a phone-only patient", st().comms.length === c0);
+S.sendTemplate("TPL-1", "PT-1008");
+check("Reminder goes to a patient with care consent (simulated)", st().comms.length === c0 + 1 && st().comms[0].status === "sent" && st().comms[0].patientId === "PT-1008");
+S.setRole("manager");
+S.closeCallback("COM-06");
+check("Manager preview can't close a clinical callback", st().comms.find((c) => c.id === "COM-06")?.status === "callback");
+S.setRole("owner");
+S.closeCallback("COM-06");
+check("Owner closes the callback and ENQ-062 is contacted", st().comms.find((c) => c.id === "COM-06")?.status === "done" && st().enquiries.find((e) => e.id === "ENQ-062")?.status === "contacted");
+const newAcks = st().acks.filter((x) => x.sopId === "SOP-003" && x.v === "1.3");
+check("Publishing v1.3 asks its staff to acknowledge it", newAcks.length > 0 && newAcks.every((x) => x.status === "pending"), newAcks.length);
+S.acknowledgeSop(newAcks[0].id);
+check("Acknowledgement recorded", st().acks.find((x) => x.id === newAcks[0].id)?.status === "acknowledged");
+S.remindAcks("SOP-003");
+const reminded = st().acks.filter((x) => x.remindedAt).length;
+S.remindAcks("SOP-003");
+check("Reminder goes once a day", reminded === newAcks.length - 1 && st().acks.filter((x) => x.remindedAt).length === reminded, reminded);
+S.campaignAction("CMP-03", "send");
+check("A draft campaign can't be sent", st().campaigns.find((c) => c.id === "CMP-03")?.status === "draft");
+S.campaignAction("CMP-03", "approve");
+S.campaignAction("CMP-03", "send");
+const cmp = st().campaigns.find((c) => c.id === "CMP-03")!;
+const yes = st().patients.filter((p) => p.prefs.marketing === true).length;
+check("Campaign goes only to patients who said yes to marketing", cmp.status === "sent" && cmp.audience === yes && cmp.audience! + cmp.excluded! === st().patients.length, cmp);
+const offline = st().types.find((t) => !t.online && t.id !== "T-EMERG")!;
+S.setRole("manager");
+S.setOnlineBookable(offline.id, true);
+check("Manager preview can't change online booking", S.typeOf(st(), offline.id)?.online === false);
+S.setRole("owner");
+S.setOnlineBookable("T-EMERG", true);
+check("Emergency visits stay off online booking", S.typeOf(st(), "T-EMERG")?.online === false);
+S.setOnlineBookable(offline.id, true);
+check("Owner opens " + offline.short + " to online booking", S.typeOf(st(), offline.id)?.online === true);
+const decided0 = kpiOf("plansDecided")!.compute(st()).num;
+S.recordPlanDecision("PT-1029", "accepted");
+check("Plan decision updates the plans decided KPI", kpiOf("plansDecided")!.compute(st()).num === (decided0 || 0) + 1);
+S.requestDoc("PT-1016", "PT-1016-cs");
+S.markDocReceived("PT-1016", "PT-1016-cs");
+check("Consent form requested, then on file", S.patientOf(st(), "PT-1016")?.docs.find((d) => d.id === "PT-1016-cs")?.status === "on file");
+
 /* ── reset ──────────────────────────────────────────────────────────────── */
 S.resetDemo();
-check("Reset restores the seed", util().booked === 570 && !st().appointments.some((x) => x.id === hero) && S.approvedVersion(st(), "SOP-003")?.v === "1.2" && close().status !== "reconciled");
+check("Reset restores the seed", st().comms.length === 9 && st().campaigns.every((c) => c.id !== "CMP-03" || c.status === "draft") && util().booked === 570 && !st().appointments.some((x) => x.id === hero) && S.approvedVersion(st(), "SOP-003")?.v === "1.2" && close().status !== "reconciled");
 
 console.log("\n" + (failed ? failed + " failed" : "All checks passed"));
 process.exit(failed);

@@ -10,7 +10,7 @@ import "../../styles/practice-kpi.css";
 /* One KPI opened: what it counts, out of what, where it comes from and how fresh it is,
    the target (illustrative, editable), the trend, and the rows behind the number. */
 
-const PAGE_LABEL: Record<string, string> = { Diary: "Diary", FrontDesk: "Front desk", Growth: "Growth and retention", Finance: "Finance", Clinical: "Clinical ops", Patients: "Patients", Settings: "Settings" };
+const PAGE_LABEL: Record<string, string> = { Diary: "Diary", FrontDesk: "Front desk", Growth: "Growth and retention", Finance: "Finance", Clinical: "Clinical operations", Patients: "Patients", Settings: "Settings" };
 
 export default function KpiDrawer() {
   const s = useDental();

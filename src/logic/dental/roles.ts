@@ -6,7 +6,7 @@ import type { Appointment, ChecklistItem, DentalState, RoleId } from "./types";
 
 export type Perm =
   | "book" | "checkin" | "checkout" | "payment" | "recall:set" | "recall:approve" | "review:approve" | "sop:propose" | "sop:publish"
-  | "close:reconcile" | "export" | "kpi:edit" | "agent:approve" | "see:clinical" | "see:finance" | "see:patients" | "enquiry";
+  | "close:reconcile" | "export" | "kpi:edit" | "agent:approve" | "see:clinical" | "see:finance" | "see:patients" | "enquiry" | "settings";
 
 export type RoleDef = {
   id: RoleId;
@@ -21,7 +21,7 @@ export type RoleDef = {
 };
 
 const ALL: Perm[] = ["book", "checkin", "checkout", "payment", "recall:set", "recall:approve", "review:approve", "sop:propose", "sop:publish",
-  "close:reconcile", "export", "kpi:edit", "agent:approve", "see:clinical", "see:finance", "see:patients", "enquiry"];
+  "close:reconcile", "export", "kpi:edit", "agent:approve", "see:clinical", "see:finance", "see:patients", "enquiry", "settings"];
 
 export const ROLES: RoleDef[] = [
   { id: "owner", label: "Owner", short: "Owner", person: "Dr David O'Malley", staffId: "st-dom",

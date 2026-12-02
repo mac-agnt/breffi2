@@ -126,7 +126,7 @@ export const CANVAS_PAGES = {
     ["p","What a new team member needs in their first week, in the order they need it."],
     ["h2","Day one"],
     ["todo","Coincidental and Pulse logins set up by Aoife", false],
-    ["todo","Read the six SOP checklists in Clinical ops", false],
+    ["todo","Read the six SOP checklists in Clinical operations", false],
     ["todo","Shadow reception for the morning huddle and check-in", false],
     ["h2","By Friday"],
     ["todo","Run a daily close with Aoife", false],

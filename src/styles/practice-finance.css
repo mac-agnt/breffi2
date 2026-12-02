@@ -4,7 +4,10 @@
 .fi-figs{margin-bottom:12px}
 .fi-split{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-bottom:4px}
 .fi-split.is-close{grid-template-columns:minmax(0,1.25fr) minmax(0,1fr)}
-@container page (max-width:860px){.fi-split,.fi-split.is-close{grid-template-columns:minmax(0,1fr)}}
+.fi-split.is-pay{grid-template-columns:minmax(0,1fr) minmax(0,1fr);margin-bottom:12px}
+.fi-split.is-export{grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);align-items:start}
+.fi-stack{display:flex;flex-direction:column;gap:12px;min-width:0}
+@container page (max-width:860px){.fi-split,.fi-split.is-close,.fi-split.is-pay,.fi-split.is-export{grid-template-columns:minmax(0,1fr)}}
 
 .fi-id{font-weight:500;color:var(--ink);font-family:var(--mono);font-size:12.5px}
 .fi-dim{color:var(--faint)}
@@ -28,6 +31,15 @@
 .fi-alert:first-of-type{border-top:0}
 .fi-alert b{font-size:13px;font-weight:600;color:var(--ink)}
 .fi-alert p{margin:3px 0 0;font-size:12px;line-height:1.45;color:var(--dim)}
+.fi-alert.is-plain{padding:0;border-top:0;flex-wrap:wrap}
+.fi-notes{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
+.fi-notes li{position:relative;padding-left:14px;font-size:13px;line-height:1.5;color:var(--body)}
+.fi-notes li::before{content:"";position:absolute;left:0;top:.62em;width:5px;height:5px;border-radius:999px;background:var(--faint)}
+.fi-cols{list-style:none;margin:0;padding:0;display:flex;flex-direction:column}
+.fi-cols li{display:grid;grid-template-columns:96px minmax(0,1fr);gap:12px;align-items:baseline;padding:7px 0;border-top:1px solid var(--border);font-size:12.5px;line-height:1.45;color:var(--body)}
+.fi-cols li:first-child{border-top:0}
+.fi-cols code{font-family:var(--mono);font-size:11.5px;color:var(--ink)}
+.fi-gap{margin-top:12px}
 .fi-alert.is-warn{margin:14px 0 0;padding:12px 14px;border:0;border-radius:12px;background:var(--warn-soft)}
 
 /* close */
@@ -60,7 +72,9 @@
 .fi-audit b{font-size:13px;font-weight:500;color:var(--ink)}
 .fi-audit p{margin:3px 0;font-size:12.5px;line-height:1.45;color:var(--body)}
 .fi-audit small{font-size:11.5px;color:var(--faint)}
-@container page (max-width:620px){.fi-audit li{grid-template-columns:minmax(0,1fr);gap:4px}}
+.fi-audit.is-tight li{padding:10px 0;grid-template-columns:110px minmax(0,1fr)}
+.fi-audit.is-tight b{display:block;font-size:12.5px}
+@container page (max-width:620px){.fi-audit li,.fi-audit.is-tight li{grid-template-columns:minmax(0,1fr);gap:4px}}
 
 /* invoice drawer */
 .fi-d-sec{margin-bottom:18px}

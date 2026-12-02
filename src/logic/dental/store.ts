@@ -6,13 +6,13 @@
    are simulated. */
 
 import { useSyncExternalStore } from "react";
-import { seed, NURSE_OF } from "./seed";
+import { seed, NURSE_OF, sopStaff } from "./seed";
 import { addDays, addMonths, eur, fmtDay, hhmm, stamp } from "./format";
 import { validateSlot, type SlotReq, type Verdict } from "./rules";
 import { can, canComplete, canTick, roleDef } from "./roles";
 import type {
-  AgentAction, Appointment, BookingDraft, CommPrefs, DentalEvent, DentalState, Enquiry, Patient, PayMethod, RoleId,
-  ServiceLine, SopException, SopVersion, Task, UiState,
+  AgentAction, Appointment, BookingDraft, Campaign, CommPrefs, Communication, DentalEvent, DentalState, Enquiry, Patient, PayMethod, RoleId,
+  ServiceLine, SopAck, SopException, SopVersion, Task, TreatmentPlan, UiState,
 } from "./types";
 
 let state: DentalState = seed();
@@ -40,7 +40,7 @@ export const PRACTICE_PAGES: { page: PracticePage; label: string; icon: string }
   { page: "FrontDesk", label: "Front desk", icon: "M4 19.5h16 M6 19.5V9.5h12v10 M9 9.5V6.5a3 3 0 0 1 6 0v3 M10 14h4" },
   { page: "Diary", label: "Diary", icon: "M4.5 6.5h15v13h-15z M4.5 10.5h15 M8.5 4v4 M15.5 4v4 M8 14h3 M13 14h3 M8 17h3" },
   { page: "Patients", label: "Patients", icon: "M9 11.5a3.2 3.2 0 1 0 0-6.4 3.2 3.2 0 0 0 0 6.4Z M3.5 19.5c.7-2.9 2.8-4.5 5.5-4.5s4.8 1.6 5.5 4.5 M16 11a2.6 2.6 0 1 0 0-5.2 M17.5 14.6c1.7.5 2.7 2 3 4.4" },
-  { page: "Clinical", label: "Clinical ops", icon: "M9 4.5h6 M10 4.5v3h4v-3 M6.5 6.5h-1v14h13v-14h-1 M9 12.5l2 2 4-4.5" },
+  { page: "Clinical", label: "Clinical operations", icon: "M9 4.5h6 M10 4.5v3h4v-3 M6.5 6.5h-1v14h13v-14h-1 M9 12.5l2 2 4-4.5" },
   { page: "Growth", label: "Growth and retention", icon: "M4 19.5h16 M6.5 15.5l4-4 3 3 5.5-6 M15 8.5h4v4" },
   { page: "Finance", label: "Finance", icon: "M4 7.5h16v11H4z M4 11h16 M7.5 15h3 M16 15h.5" },
 ];
@@ -508,6 +508,191 @@ export function reviewAction(id: string, step: "approve" | "send") {
   });
 }
 
+/* ── contact log, templated messages, callbacks ──────────────────────────────── */
+const firstName = (name: string) => name.split(" ")[0];
+
+export function logCall(input: { patientId: string | null; name: string; direction: "in" | "out"; text: string; callback?: boolean; ref?: string }): string | null {
+  if (!can(state, "enquiry").ok) { refuse(can(state, "enquiry").why); return null; }
+  if (!input.name.trim() || !input.text.trim()) { refuse("Add who the call was with and what was said."); return null; }
+  let made: string | null = null;
+  apply((s) => {
+    const { id, seq } = nextId(s, "COM", 2);
+    made = id;
+    const c: Communication = { id, patientId: input.patientId, name: input.name.trim(), channel: "phone", direction: input.direction,
+      template: input.callback ? "Callback needed" : "Call log", text: input.text.trim(), status: input.callback ? "callback" : "logged",
+      date: s.clock.date, at: s.clock.at, by: actingName(s), ref: input.ref };
+    return { next: { seq, comms: [c].concat(s.comms) },
+      events: [{ actor: actingName(s), kind: "comms", title: (input.callback ? "Callback logged: " : "Call logged: ") + c.name, detail: c.text, ref: id, patientId: input.patientId || undefined, source: "Phone and reception log" }],
+      notice: id + " logged." };
+  });
+  return made;
+}
+
+/** Why a template can't go to this patient, or "" when it can. Care messages need care consent, marketing needs a yes. */
+export function templateBlock(s: DentalState, templateId: string, patientId: string): string {
+  const t = s.templates.find((x) => x.id === templateId);
+  const p = patientOf(s, patientId);
+  if (!t || !p) return "Pick a template and a patient.";
+  if (t.purpose === "marketing" && p.prefs.marketing !== true) return p.prefs.marketing === false ? p.name + " said no to marketing." : p.name + " hasn't been asked about marketing yet.";
+  if (t.purpose === "care" && p.prefs.care !== true) return "No care-message preference on file for " + p.name + ".";
+  if (p.prefs.channel === "phone" || p.prefs.channel === "post") return p.name + " prefers " + (p.prefs.channel === "phone" ? "a phone call" : "letters") + ". Log a call instead.";
+  if (t.channel === "email" && !p.email) return "No email address on file for " + p.name + ".";
+  return "";
+}
+
+export function sendTemplate(templateId: string, patientId: string, ref?: string) {
+  if (!can(state, "enquiry").ok) { refuse(can(state, "enquiry").why); return; }
+  apply((s) => {
+    const t = s.templates.find((x) => x.id === templateId);
+    const p = patientOf(s, patientId);
+    if (!t || !p) return null;
+    const block = templateBlock(s, templateId, patientId);
+    if (block) return { next: {}, notice: "Not sent. " + block, tone: "warn" };
+    const { id, seq } = nextId(s, "COM", 2);
+    const c: Communication = { id, patientId, name: p.name, channel: t.channel, direction: "out", template: t.name,
+      text: t.text.replace(/\{first\}/g, firstName(p.name)), status: "sent", date: s.clock.date, at: s.clock.at, by: actingName(s), ref };
+    return { next: { seq, comms: [c].concat(s.comms) },
+      events: [{ actor: actingName(s), kind: "comms", title: t.name + " sent to " + p.name + " (simulated)", detail: "By " + t.channel + ". Nothing left the browser.", ref: id, patientId, source: "Pulse" }],
+      notice: t.name + " sent to " + p.name + " (simulated)." };
+  });
+}
+
+export function closeCallback(commId: string) {
+  const c0 = state.comms.find((x) => x.id === commId);
+  const enq0 = c0?.ref ? state.enquiries.find((e) => e.id === c0.ref) : undefined;
+  if (enq0?.clinicalFlag && !can(state, "see:clinical").ok) { refuse("A clinician makes this call. Pulse does not triage symptoms."); return; }
+  apply((s) => {
+    const c = s.comms.find((x) => x.id === commId);
+    if (!c || c.status !== "callback") return null;
+    const enq = c.ref ? s.enquiries.find((e) => e.id === c.ref) : undefined;
+    return { next: { comms: upd(s.comms, commId, { status: "done" as const }),
+      enquiries: enq && enq.status === "new" ? upd(s.enquiries, enq.id, { status: "contacted" as const, answeredAt: now(s) }) : s.enquiries },
+      events: [{ actor: actingName(s), kind: "comms", title: "Called back: " + c.name, detail: "Callback from " + fmtDay(c.date) + " closed." + (enq && enq.status === "new" ? " " + enq.id + " marked contacted." : ""), ref: commId, patientId: c.patientId || undefined, source: "Phone and reception log" }],
+      notice: "Callback to " + c.name + " closed." };
+  });
+}
+
+/* ── SOP acknowledgements ────────────────────────────────────────────────────── */
+export function acknowledgeSop(ackId: string) {
+  apply((s) => {
+    const a = s.acks.find((x) => x.id === ackId);
+    if (!a || a.status === "acknowledged") return null;
+    const self = actingStaff(s) === a.staffId;
+    return { next: { acks: upd(s.acks, ackId, { status: "acknowledged" as const, at: s.clock.date }) },
+      events: [{ actor: actingName(s), kind: "sop", title: a.sopId + " v" + a.v + " acknowledged by " + staffName(s, a.staffId), detail: self ? "Read and acknowledged." : "Recorded by " + actingName(s) + " on their behalf.", ref: a.sopId, source: "Pulse" }],
+      notice: staffName(s, a.staffId) + " acknowledged " + a.sopId + " v" + a.v + "." };
+  });
+}
+
+export function remindAcks(sopId: string) {
+  if (!can(state, "sop:propose").ok) { refuse(can(state, "sop:propose").why); return; }
+  apply((s) => {
+    const pend = s.acks.filter((a) => a.sopId === sopId && a.status === "pending");
+    if (!pend.length) return { next: {}, notice: "Everyone has acknowledged " + sopId + "." };
+    const today = fmtDay(s.clock.date);
+    const fresh = pend.filter((a) => !a.remindedAt || !a.remindedAt.startsWith(today));
+    if (!fresh.length) return { next: {}, notice: "Already reminded today.", tone: "warn" };
+    const ids = new Set(fresh.map((a) => a.id));
+    return { next: { acks: s.acks.map((a) => (ids.has(a.id) ? { ...a, remindedAt: now(s) } : a)) },
+      events: [{ actor: actingName(s), kind: "sop", title: "Reminder sent for " + sopId + " (simulated)", detail: fresh.map((a) => staffName(s, a.staffId)).join(", ") + ".", ref: sopId, source: "Pulse" }],
+      notice: "Reminded " + fresh.length + " staff (simulated)." };
+  });
+}
+
+/* ── campaigns ───────────────────────────────────────────────────────────────── */
+export const campaignAudience = (s: DentalState) => {
+  const yes = s.patients.filter((p) => p.prefs.marketing === true).length;
+  return { audience: yes, excluded: s.patients.length - yes };
+};
+
+export function draftCampaign(input: { name: string; goal: string; channel: string }): string | null {
+  if (!can(state, "review:approve").ok) { refuse(can(state, "review:approve").why); return null; }
+  if (!input.name.trim()) { refuse("Give the campaign a name."); return null; }
+  let made: string | null = null;
+  apply((s) => {
+    const { id, seq } = nextId(s, "CMP", 2);
+    made = id;
+    const c: Campaign = { id, name: input.name.trim(), goal: input.goal.trim() || "Patients who said yes to marketing", channel: input.channel || "SMS", status: "draft", by: actingStaff(s) };
+    return { next: { seq, campaigns: [c].concat(s.campaigns) },
+      events: [{ actor: actingName(s), kind: "campaign", title: "Campaign drafted: " + c.name, detail: c.goal + ". " + c.channel + ".", ref: id, source: "Pulse" }],
+      notice: c.name + " drafted. It needs approval before it goes." };
+  });
+  return made;
+}
+
+export function campaignAction(id: string, step: "approve" | "send") {
+  if (!can(state, "review:approve").ok) { refuse(can(state, "review:approve").why); return; }
+  apply((s) => {
+    const c = s.campaigns.find((x) => x.id === id);
+    if (!c) return null;
+    if (step === "approve") {
+      if (c.status !== "draft") return null;
+      return { next: { campaigns: upd(s.campaigns, id, { status: "approved" as const, decidedBy: actingStaff(s) }) },
+        events: [{ actor: actingName(s), kind: "campaign", title: "Campaign approved: " + c.name, detail: "Ready to send.", ref: id, source: "Pulse" }],
+        notice: c.name + " approved." };
+    }
+    if (c.status === "sent") return null;
+    if (c.status !== "approved") return { next: {}, notice: "Approve it first.", tone: "warn" };
+    const { audience, excluded } = campaignAudience(s);
+    return { next: { campaigns: upd(s.campaigns, id, { status: "sent" as const, audience, excluded, sentAt: now(s) }) },
+      events: [{ actor: actingName(s), kind: "campaign", title: "Campaign sent (simulated): " + c.name, detail: audience + " patients who said yes to marketing. " + excluded + " left out by their preference.", ref: id, source: "Pulse" }],
+      notice: c.name + " sent to " + audience + " (simulated). " + excluded + " left out by preference." };
+  });
+}
+
+/* ── online booking, plans, documents ────────────────────────────────────────── */
+export function setOnlineBookable(typeId: string, on: boolean) {
+  if (!can(state, "settings").ok) { refuse("Only the owner changes what patients can book online. " + can(state, "settings").why); return; }
+  apply((s) => {
+    const t = typeOf(s, typeId);
+    if (!t || t.online === on) return null;
+    if (on && typeId === "T-EMERG") return { next: {}, notice: "Emergency visits need a staff call before booking (SOP-005). They stay off online booking.", tone: "warn" };
+    return { next: { types: s.types.map((x) => (x.id === typeId ? { ...x, online: on } : x)) },
+      events: [{ actor: actingName(s), kind: "booking", title: t.name + (on ? " opened to online booking" : " taken off online booking"), detail: on ? "Patients can book it from the phone booking page, from the next working day." : "Reception books it after a call.", ref: typeId, source: "Pulse" }],
+      notice: t.short + (on ? " is now bookable online." : " is no longer bookable online.") };
+  });
+}
+
+export function recordPlanDecision(patientId: string, decision: "accepted" | "declined") {
+  if (!can(state, "see:patients").ok) { refuse(can(state, "see:patients").why); return; }
+  apply((s) => {
+    const p = patientOf(s, patientId);
+    const pl = p?.plan;
+    if (!p || !pl || (pl.status !== "presented" && pl.status !== "proposed")) return null;
+    const plan: TreatmentPlan = { ...pl, status: decision, decidedAt: s.clock.date };
+    return { next: { patients: upd(s.patients, patientId, { plan }) },
+      events: [{ actor: actingName(s), kind: "clinical", title: pl.id + " " + decision, detail: p.name + ", " + eur(pl.value) + ". Plans decided KPI recalculated.", ref: pl.id, patientId, source: "Pulse" }],
+      notice: pl.id + " marked " + decision + "." };
+  });
+}
+
+export function requestDoc(patientId: string, docId: string) {
+  if (!can(state, "see:patients").ok) { refuse(can(state, "see:patients").why); return; }
+  apply((s) => {
+    const p = patientOf(s, patientId);
+    const d = p?.docs.find((x) => x.id === docId);
+    if (!p || !d || d.status === "on file" || d.status === "requested") return null;
+    const { id, seq } = nextId(s, "COM", 2);
+    const channel = p.prefs.channel === "phone" ? ("post" as const) : p.prefs.channel;
+    const c: Communication = { id, patientId, name: p.name, channel, direction: "out", template: "Form request", text: d.name + " sent to complete before the next visit.", status: "sent", date: s.clock.date, at: s.clock.at, by: actingName(s), ref: docId };
+    return { next: { seq, comms: [c].concat(s.comms), patients: upd(s.patients, patientId, { docs: p.docs.map((x) => (x.id === docId ? { ...x, status: "requested" as const, at: s.clock.date } : x)) }) },
+      events: [{ actor: actingName(s), kind: "comms", title: d.name + " requested from " + p.name + " (simulated)", detail: "By " + channel + ".", ref: id, patientId, source: "Pulse" }],
+      notice: d.name + " requested (simulated)." };
+  });
+}
+
+export function markDocReceived(patientId: string, docId: string) {
+  if (!can(state, "see:patients").ok) { refuse(can(state, "see:patients").why); return; }
+  apply((s) => {
+    const p = patientOf(s, patientId);
+    const d = p?.docs.find((x) => x.id === docId);
+    if (!p || !d || d.status === "on file") return null;
+    return { next: { patients: upd(s.patients, patientId, { docs: p.docs.map((x) => (x.id === docId ? { ...x, status: "on file" as const, at: s.clock.date } : x)) }) },
+      events: [{ actor: actingName(s), kind: "clinical", title: d.name + " on file for " + p.name, detail: "Received " + fmtDay(s.clock.date) + ".", ref: docId, patientId, source: "Pulse" }],
+      notice: d.name + " on file." };
+  });
+}
+
 /* ── SOPs ────────────────────────────────────────────────────────────────────── */
 export function createTask(input: { title: string; owner: string; due: string; source: string; link?: Task["link"]; priority?: "High" | "Medium" | "Low" }): string {
   let made = "";
@@ -564,11 +749,13 @@ export function publishVersion(sopId: string) {
       if ((a.status === "confirmed" || a.status === "reserved") && future && Object.keys(a.checklist).length === 0) { moved++; return { ...a, sopVersion: pend.v }; }
       return a;
     });
-    return { next: { sops: upd(s.sops, sopId, { versions }), appointments,
+    let ackN = s.seq.ACK || 0;
+    const newAcks: SopAck[] = sopStaff(sop, pend.items).map((staffId) => ({ id: "ACK-" + String(++ackN), sopId, v: pend.v, staffId, status: "pending" as const, due: addDays(s.clock.date, 14) }));
+    return { next: { sops: upd(s.sops, sopId, { versions }), appointments, acks: newAcks.concat(s.acks), seq: { ...s.seq, ACK: ackN },
       approvals: s.approvals.map((x) => (x.kind === "sop" && x.ref === sopId && x.status === "pending" ? { ...x, status: "approved" as const } : x)),
       exceptions: s.exceptions.map((e) => (e.sopId === sopId && e.status !== "resolved" && e.version === prev?.v && /recall/i.test(e.item) ? { ...e, status: "resolved" as const } : e)) },
       events: [{ actor: actingName(s), kind: "sop", title: sopId + " v" + pend.v + " published", detail: moved + " upcoming visit" + (moved === 1 ? "" : "s") + " now run on v" + pend.v + ". Visits already done keep v" + (prev?.v || "") + " in their history.", ref: sopId, source: "Pulse" }],
-      notice: sopId + " v" + pend.v + " published. " + moved + " upcoming visit" + (moved === 1 ? "" : "s") + " moved over." };
+      notice: sopId + " v" + pend.v + " published. " + moved + " upcoming visit" + (moved === 1 ? "" : "s") + " moved over. " + newAcks.length + " staff asked to acknowledge it." };
   });
 }
 

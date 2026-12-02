@@ -1,4 +1,4 @@
-/* Clinical ops: today's list, procedure playbooks (SOPs) and improvement.
+/* Clinical operations: today's list, procedure playbooks (SOPs), adoption, exceptions and improvement.
    These are the practice's administrative checklists. They never make or record a clinical
    decision; clinical steps stay in each clinician's own protocol. Styles: practice-clinical.css. */
 
@@ -6,7 +6,10 @@ import { useState, type CSSProperties } from "react";
 import { Btn, Card, Chip, PageHead, SectionHead, Seg } from "../../components/ui";
 import {
   useDental, setUi, openVisit, exceptionToTask, proposeVersion, publishVersion, rejectVersion, bridge, staffName, sopVersion, approvedVersion,
+  acknowledgeSop, remindAcks, actingStaff,
 } from "../../logic/dental/store";
+import { ActorFace } from "../../components/agent";
+import { sopStaff } from "../../logic/dental/seed";
 import { KPIS, liveAdherence } from "../../logic/dental/kpis";
 import type { Appointment, ChecklistItem, DentalState, Sop, SopVersion } from "../../logic/dental/types";
 import { Page, Act, ApptChip, More, Fig, Gl, G, pname, tshort, surgery, hhmm, fmtDay } from "./common";
@@ -339,27 +342,105 @@ function Playbooks() {
   );
 }
 
-/* ── improvement ─────────────────────────────────────────────────────────── */
+/* ── adoption: who has read the version in use ───────────────────────────── */
 
-function Improvement() {
+function Adoption() {
   const s = useDental();
-  const pending = s.sops.filter((x) => x.versions.some((v) => v.status === "pending"));
-  const sop3 = s.sops.find((x) => x.id === "SOP-003");
-  const published = s.events.filter((e) => e.kind === "sop" && / published$/.test(e.title));
-  const rejected = sop3?.versions.find((v) => v.status === "rejected");
-  const canRepropose = sop3 && !sop3.versions.some((v) => v.status === "pending") && rejected && approvedVersion(s, "SOP-003")?.v !== rejected.v;
-  const excTasks = s.tasks.filter((t) => /^EXC-/.test(t.source));
+  const me = actingStaff(s);
+  const rows = s.sops.map((sop) => {
+    const v = approvedVersion(s, sop.id);
+    const acks = s.acks.filter((a) => a.sopId === sop.id && a.v === v?.v)
+      .sort((a, b) => Number(a.status === "acknowledged") - Number(b.status === "acknowledged") || staffName(s, a.staffId).localeCompare(staffName(s, b.staffId)));
+    return { sop, v, acks, waiting: acks.filter((a) => a.status === "pending"), next: sop.versions.find((x) => x.status === "pending") };
+  }).filter((r) => r.v && r.acks.length)
+    .sort((a, b) => Number(b.waiting.length > 0) - Number(a.waiting.length > 0) || a.sop.id.localeCompare(b.sop.id));
+  const all = rows.flatMap((r) => r.acks);
+  const done = all.filter((a) => a.status === "acknowledged").length;
+  const late = all.filter((a) => a.status === "pending" && a.due < s.clock.date).length;
+  const people = new Set(all.map((a) => a.staffId)).size;
 
   return (
     <div className="cl-stack">
-      <SectionHead title="Exceptions" meta={s.exceptions.filter((e) => e.status === "open").length + " open, " + s.exceptions.filter((e) => e.status === "task").length + " with a task"} />
-      <Card pad={false}>
-        <div className="ui-table" style={{ "--cols": "86px 120px minmax(0,1fr) minmax(0,1.6fr) 140px 150px" } as CSSProperties}>
+      <Card>
+        <div className="cl-figs cl-figs-top">
+          <Fig label="Acknowledged" value={all.length ? Math.round((done / all.length) * 100) + "%" : "Unavailable"} note={done + " of " + all.length + " on the versions in use"} />
+          <Fig label="Waiting" value={String(all.length - done)} note="Asked, not yet read" />
+          <Fig label="Past the due date" value={String(late)} tone={late ? "warn" : undefined} note="Two weeks from publishing" />
+          <Fig label="Staff on a live SOP" value={String(people)} note={"Across " + rows.length + " procedures"} />
+        </div>
+        <p className="cl-note cl-note-end">An acknowledgement says the person has read the version in use. It isn't proof of clinical competence. Publishing a new version asks everyone on it to acknowledge again.</p>
+      </Card>
+      <div className="cl-acks">
+        {rows.map(({ sop, v, acks, waiting, next }, i) => (
+          <Card key={sop.id} className="cl-ack-card" style={{ "--i": i } as CSSProperties} title={sop.id + ", " + sop.name}
+            meta={"v" + v!.v + ", " + (acks.length - waiting.length) + " of " + acks.length + " acknowledged"}
+            actions={waiting.length
+              ? <Act perm="sop:propose" size="sm" variant="ghost" onClick={() => remindAcks(sop.id)}>Remind {waiting.length}</Act>
+              : <Chip tone="ok">Everyone</Chip>}>
+            <ul className="cl-ack-list">
+              {acks.map((a) => {
+                const person = s.staff.find((x) => x.id === a.staffId);
+                return (
+                  <li key={a.id} className={a.status === "pending" ? "is-waiting" : ""}>
+                    <ActorFace name={staffName(s, a.staffId)} size={26} />
+                    <span className="cl-ack-who">
+                      <b>{staffName(s, a.staffId)}{a.staffId === me ? " (you)" : ""}</b>
+                      <small>
+                        {person?.title}. {a.status === "acknowledged" ? "Read " + when(a.at) + "." : "Due " + when(a.due) + "." + (a.remindedAt ? " Reminded " + a.remindedAt + "." : "")}
+                      </small>
+                    </span>
+                    {a.status === "acknowledged"
+                      ? <Chip tone="ok">Read</Chip>
+                      : <Btn size="sm" variant="primary" onClick={() => acknowledgeSop(a.id)}>{a.staffId === me ? "Acknowledge" : "Mark acknowledged"}</Btn>}
+                  </li>
+                );
+              })}
+            </ul>
+            {next && (
+              <p className="cl-ack-next">
+                v{next.v} is waiting for the owner. Once published, its {sopStaff(sop, next.items).length} staff are asked to read it, with two weeks to acknowledge.
+                {" "}<button type="button" className="cl-link" onClick={() => setUi({ clinical: "improvement", sopId: sop.id })}>Review v{next.v}</button>
+              </p>
+            )}
+          </Card>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+/* ── exceptions ──────────────────────────────────────────────────────────── */
+
+const pendingOf = (s: DentalState, sopId: string) => s.sops.find((x) => x.id === sopId)?.versions.find((v) => v.status === "pending");
+/** The improvement flow for one SOP: its waiting change if there is one, otherwise its playbook to propose from. */
+const openChange = (s: DentalState, sopId: string) =>
+  pendingOf(s, sopId) ? setUi({ clinical: "improvement", sopId }) : setUi({ clinical: "playbooks", sopId });
+const EXC_ORDER = { open: 0, task: 1, resolved: 2 } as const;
+
+function Exceptions() {
+  const s = useDental();
+  const list = s.exceptions.slice().sort((a, b) => EXC_ORDER[a.status] - EXC_ORDER[b.status] || b.id.localeCompare(a.id));
+  const excTasks = s.tasks.filter((t) => /^EXC-/.test(t.source));
+  const n = (st: keyof typeof EXC_ORDER) => s.exceptions.filter((e) => e.status === st).length;
+  const adh = KPIS.find((k) => k.id === "sopAdherence")!.compute(s);
+  return (
+    <div className="cl-stack">
+      <Card>
+        <div className="cl-figs cl-figs-top">
+          <Fig label="Open" value={String(n("open"))} tone={n("open") ? "warn" : "ok"} note="Waiting for someone to pick up" />
+          <Fig label="With a task" value={String(n("task"))} note="Owned in Work, Tasks" />
+          <Fig label="Resolved" value={String(n("resolved"))} note="Closed by a published change" />
+          <Fig label="SOP adherence, 30 days" value={adh.display} note="Required steps ticked" />
+        </div>
+        <p className="cl-note cl-note-end">Operational exceptions only: a required step on the practice checklist that was missed or late. Clinical safety stays with the clinician and isn't handled by agents.</p>
+      </Card>
+            <Card pad={false}>
+        <div className="ui-table" style={{ "--cols": "86px 120px minmax(0,1fr) minmax(0,1.6fr) 120px 170px" } as CSSProperties}>
           <div className="ui-tr is-head">
             <span className="ui-td">Exception</span><span className="ui-td">Procedure</span><span className="ui-td">Step</span>
             <span className="ui-td">What happened</span><span className="ui-td">Status</span><span className="ui-td is-end">Action</span>
           </div>
-          {s.exceptions.map((e, i) => (
+          {list.map((e, i) => (
             <div key={e.id} className="ui-tr cl-tall" style={{ "--i": i } as CSSProperties}>
               <span className="ui-td pr-num">{e.id}</span>
               <span className="ui-td"><span className="cl-ver">{e.sopId} <b>v{e.version}</b></span></span>
@@ -369,14 +450,18 @@ function Improvement() {
                 <Chip tone={e.status === "open" ? "warn" : e.status === "resolved" ? "ok" : "accent"}>{e.status === "open" ? "Open" : e.status === "resolved" ? "Resolved" : "Task " + e.taskId}</Chip>
               </span>
               <span className="ui-td is-end">
-                {e.status === "open" ? (
-                  <Act perm="sop:propose" size="sm" variant="primary" onClick={() => exceptionToTask(e.id)}>Turn into task</Act>
-                ) : (
+                <span className="cl-acts">
+                  {e.status === "open" ? (
+                    <Act perm="sop:propose" size="sm" variant="primary" onClick={() => exceptionToTask(e.id)}>Turn into task</Act>
+                  ) : e.status === "task" ? (
+                    <Btn size="sm" variant="primary" onClick={() => openChange(s, e.sopId)}>{pendingOf(s, e.sopId) ? "Review v" + pendingOf(s, e.sopId)!.v : "Open " + e.sopId}</Btn>
+                  ) : null}
                   <More items={[
-                    { label: "Open in Work, Tasks", onSelect: goTasks },
-                    { label: "Open " + e.sopId, onSelect: () => setUi({ clinical: "playbooks", sopId: e.sopId }) },
+                    ...(e.status !== "open" ? [{ label: "Open in Work, Tasks", onSelect: goTasks }] : []),
+                    { label: "Open " + e.sopId + " playbook", onSelect: () => setUi({ clinical: "playbooks", sopId: e.sopId }) },
+                    ...(e.status === "open" ? [{ label: "Propose a change", onSelect: () => openChange(s, e.sopId) }] : []),
                   ]} />
-                )}
+                </span>
               </span>
             </div>
           ))}
@@ -402,6 +487,31 @@ function Improvement() {
         </>
       )}
 
+    </div>
+  );
+}
+
+/* ── improvement ─────────────────────────────────────────────────────────── */
+
+function Improvement() {
+  const s = useDental();
+  const pending = s.sops.filter((x) => x.versions.some((v) => v.status === "pending"));
+  const sop3 = s.sops.find((x) => x.id === "SOP-003");
+  const published = s.events.filter((e) => e.kind === "sop" && / published$/.test(e.title));
+  const rejected = sop3?.versions.find((v) => v.status === "rejected");
+  const canRepropose = sop3 && !sop3.versions.some((v) => v.status === "pending") && rejected && approvedVersion(s, "SOP-003")?.v !== rejected.v;
+  const feeding = s.exceptions.filter((e) => e.status !== "resolved").length;
+
+  return (
+    <div className="cl-stack">
+      {feeding > 0 && (
+        <Card>
+          <div className="cl-inline">
+            <span>{feeding} exception{feeding === 1 ? "" : "s"} still open or with a task. Changes here usually start from one.</span>
+            <Btn size="sm" variant="ghost" onClick={() => setUi({ clinical: "exceptions" })}>Open exceptions</Btn>
+          </div>
+        </Card>
+      )}
       <SectionHead title="Proposed changes" meta={pending.length ? pending.length + " waiting for the owner" : "Nothing waiting"} />
       {pending.map((sop) => {
         const cur = approvedVersion(s, sop.id)!;
@@ -493,21 +603,26 @@ export default function Clinical() {
   const live = liveAdherence(s);
   const open = s.exceptions.filter((e) => e.status === "open").length;
   const pending = s.sops.filter((x) => x.versions.some((v) => v.status === "pending")).length;
+  const acksWaiting = s.acks.filter((a) => a.status === "pending" && approvedVersion(s, a.sopId)?.v === a.v).length;
   const meta = today.length + " visits today. SOP adherence " + adh.display + " over 30 days" + (live.due ? " (" + live.done + " of " + live.due + " required steps today)" : "") + ". "
     + (open ? open + " open exception" + (open === 1 ? "" : "s") : "No open exceptions") + (pending ? ", " + pending + " change waiting for the owner." : ".");
   return (
     <Page>
-      <PageHead title="Clinical ops" sub={meta}>
-        <Seg label="Clinical ops view" value={tab} onPick={(id) => setUi({ clinical: id as Tab })}
+      <PageHead title="Clinical operations" sub={meta}>
+        <Seg label="Clinical operations view" value={tab} onPick={(id) => setUi({ clinical: id as Tab })}
           items={[
             { id: "today", label: "Today's list", count: String(today.length) },
             { id: "playbooks", label: "Procedure playbooks" },
-            { id: "improvement", label: "Improvement", count: open + pending ? String(open + pending) : "" },
+            { id: "adoption", label: "Adoption", count: acksWaiting ? String(acksWaiting) : "" },
+            { id: "exceptions", label: "Exceptions", count: open ? String(open) : "" },
+            { id: "improvement", label: "Improvement", count: pending ? String(pending) : "" },
           ]} />
         <span className="cl-head-note"><Gl d={G.doc} size={13} /> Administrative checklists only. Clinical decisions stay with the clinician.</span>
       </PageHead>
       {tab === "today" && <TodayList />}
       {tab === "playbooks" && <Playbooks />}
+      {tab === "adoption" && <Adoption />}
+      {tab === "exceptions" && <Exceptions />}
       {tab === "improvement" && <Improvement />}
     </Page>
   );

@@ -127,7 +127,7 @@ export interface PatientDoc {
   id: string;
   name: string;
   kind: "medical history" | "consent" | "x-ray" | "referral" | "receipt" | "plan";
-  status: "on file" | "due" | "expired";
+  status: "on file" | "due" | "expired" | "requested";
   at: string;
 }
 
@@ -361,7 +361,7 @@ export interface DentalEvent {
   at: number;
   actor: string;
   agent?: AgentId;
-  kind: "enquiry" | "booking" | "deposit" | "visit" | "checklist" | "clinical" | "invoice" | "payment" | "recall" | "review" | "sop" | "close" | "kpi" | "task" | "agent" | "sync" | "role";
+  kind: "enquiry" | "booking" | "deposit" | "visit" | "checklist" | "clinical" | "invoice" | "payment" | "recall" | "review" | "sop" | "close" | "kpi" | "task" | "agent" | "sync" | "role" | "comms" | "campaign";
   title: string;
   detail: string;
   patientId?: string;
@@ -395,12 +395,13 @@ export interface DataConflict {
 export type KpiKind = "leading" | "lagging" | "operational";
 
 export interface UiState {
-  frontdesk: "enquiries" | "today";
-  diary: "day" | "week" | "waitlist" | "rules";
+  frontdesk: "overview" | "enquiries" | "today" | "comms";
+  diary: "day" | "week" | "waitlist" | "rules" | "online" | "capacity";
   diaryDate: string;
-  clinical: "today" | "playbooks" | "improvement";
-  growth: "funnel" | "recalls" | "reviews";
-  finance: "today" | "invoices" | "close";
+  clinical: "today" | "playbooks" | "adoption" | "exceptions" | "improvement";
+  growth: "overview" | "funnel" | "recalls" | "reviews" | "campaigns";
+  finance: "today" | "payments" | "invoices" | "close" | "export";
+  patients: "directory" | "journey" | "plans" | "followups" | "documents";
   patientId: string | null;
   enquiryId: string | null;
   sopId: string | null;
@@ -450,6 +451,10 @@ export interface DentalState {
   events: DentalEvent[];
   sources: SourceSystem[];
   conflicts: DataConflict[];
+  comms: Communication[];
+  templates: MessageTemplate[];
+  campaigns: Campaign[];
+  acks: SopAck[];
   kpiTargets: Record<string, number>;
   targetLog: { kpiId: string; from: number; to: number; by: string; at: string }[];
   kpiBoard: string[];
@@ -458,4 +463,61 @@ export interface DentalState {
   ui: UiState;
   /** one line the last action produced, for a toast */
   notice: { id: number; text: string; tone: "ok" | "warn" | "bad" } | null;
+}
+
+/* ── communications, campaigns and SOP acknowledgements ──────────────────────── */
+
+/** One line in the front desk's contact log: a call logged by hand or a templated message (simulated). */
+export interface Communication {
+  id: string;
+  patientId: string | null;
+  /** who it was with, for people without a patient record */
+  name: string;
+  channel: CommPrefs["channel"];
+  direction: "in" | "out";
+  /** the template's name, or "Call log" */
+  template: string;
+  text: string;
+  /** a callback stays open until someone rings back */
+  status: "logged" | "sent" | "callback" | "done";
+  date: string;
+  at: number;
+  by: string;
+  ref?: string;
+}
+
+export interface MessageTemplate {
+  id: string;
+  name: string;
+  channel: "sms" | "email";
+  /** care messages need care consent; marketing needs a yes to marketing */
+  purpose: "care" | "marketing";
+  text: string;
+}
+
+export interface Campaign {
+  id: string;
+  name: string;
+  goal: string;
+  channel: string;
+  status: "draft" | "approved" | "sent";
+  /** who proposed it: a staff id or "agent:<id>" */
+  by: string;
+  decidedBy?: string;
+  /** counted when it was sent */
+  audience?: number;
+  excluded?: number;
+  sentAt?: string;
+}
+
+/** A staff member's acknowledgement of a published SOP version. */
+export interface SopAck {
+  id: string;
+  sopId: string;
+  v: string;
+  staffId: string;
+  status: "pending" | "acknowledged";
+  at?: string;
+  due: string;
+  remindedAt?: string;
 }

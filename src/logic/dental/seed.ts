@@ -6,7 +6,7 @@
 import { TODAY, SCENARIO_START, addDays, workingDays } from "./format";
 import type {
   AgentAction, ApptType, Appointment, Approval, AvailBlock, ChecklistItem, DailyClose, DataConflict, DentalEvent,
-  DentalState, Deposit, Enquiry, Invoice, Patient, Payment, Recall, ReleasedSlot, ReviewRequest, Sop, SopException,
+  DentalState, Deposit, Enquiry, Communication, MessageTemplate, Campaign, SopAck, Invoice, Patient, Payment, Recall, ReleasedSlot, ReviewRequest, Sop, SopException,
   SourceSystem, Staff, Surgery, SurgeryId, Task, WaitlistEntry,
 } from "./types";
 
@@ -102,20 +102,27 @@ export const PATIENTS: Patient[] = [
     plan: { id: "TP-028", title: "Root canal and crown, lower left", value: 1240, status: "in_progress", financing: "pay as you go",
       presentedAt: "2026-11-06", decidedAt: "2026-11-09", clinician: "st-dom" } }),
   P("PT-1015", "Conor Byrne", 1990, "089 *** 2257", "2020"),
-  P("PT-1016", "Deirdre Power", 1972, "087 *** 7741", "2013"),
+  P("PT-1016", "Deirdre Power", 1972, "087 *** 7741", "2013", {
+    plan: { id: "TP-025", title: "Two composite fillings, upper left", value: 260, status: "presented", financing: "pay as you go", presentedAt: "2026-11-10", clinician: "st-sk" },
+    docs: [{ id: "PT-1016-mh", name: "Medical history form", kind: "medical history", status: "on file", at: "2026-05-20" },
+      { id: "PT-1016-cs", name: "Consent for fillings", kind: "consent", status: "due", at: "2026-11-10" }] }),
   P("PT-1017", "Margaret Kelly", 1947, "01 *** 4489", "2003", { prefs: { channel: "post", care: true, marketing: false }, flags: ["Prefers letters"] }),
   P("PT-1018", "Darragh Quinlan", 2012, "086 *** 9921", "2019", { guardian: "", flags: ["Under 16"] }),
   P("PT-1019", "Siobhán McCarthy", 1981, "087 *** 5504", "2018", { prefs: { channel: "sms", care: null, marketing: null } }),
-  P("PT-1020", "Barry Sheridan", 1968, "085 *** 1167", "2012"),
+  P("PT-1020", "Barry Sheridan", 1968, "085 *** 1167", "2012", {
+    plan: { id: "TP-019", title: "Hygiene course, three visits", value: 255, status: "in_progress", financing: "pay as you go", presentedAt: "2026-10-20", decidedAt: "2026-10-22", clinician: "st-ob" } }),
   P("PT-1021", "Laura Dunne", 1987, "083 *** 4419", "2019", { prefs: { channel: "email", care: true, marketing: true } }),
   P("PT-1022", "Eoin Tierney", 1999, "089 *** 3361", "2023"),
   P("PT-1023", "Tomás Ryan", 1984, "087 *** 2280", "2018", { balance: 30, flags: ["Missed 2 of last 4"] }),
-  P("PT-1024", "Patricia Lawlor", 1955, "086 *** 8813", "2007"),
+  P("PT-1024", "Patricia Lawlor", 1955, "086 *** 8813", "2007", {
+    plan: { id: "TP-022", title: "Partial denture, lower", value: 1100, status: "presented", financing: "third-party finance", presentedAt: "2026-11-04", clinician: "st-dom" },
+    docs: [{ id: "PT-1024-mh", name: "Medical history form", kind: "medical history", status: "expired", at: "2025-09-02" }] }),
   P("PT-1025", "Mark Kinsella", 1980, "087 *** 6627", "2016"),
   P("PT-1026", "Orlaith Duffy", 1994, "089 *** 1094", "2022"),
   P("PT-1027", "James Healy", 1971, "085 *** 7705", "2014"),
   P("PT-1028", "Úna Corcoran", 1960, "087 *** 2286", "2011", { prefs: { channel: "phone", care: true, marketing: false } }),
-  P("PT-1029", "Michael Foley", 1976, "086 *** 4478", "2015"),
+  P("PT-1029", "Michael Foley", 1976, "086 *** 4478", "2015", {
+    plan: { id: "TP-026", title: "Crown, lower right first molar", value: 880, status: "presented", financing: null, presentedAt: "2026-11-12", clinician: "st-dom" } }),
   P("PT-1030", "Rachel Hanlon", 1989, "083 *** 9910", "2020"),
   P("PT-1031", "Sarah Quinn", 1982, "087 *** 3315", "2017", { balance: 50,
     docs: [{ id: "PT-1031-mh", name: "Medical history form", kind: "medical history", status: "on file", at: "2026-09-14" },
@@ -128,14 +135,17 @@ export const PATIENTS: Patient[] = [
   P("PT-1037", "Hazel Cunningham", 1992, "087 *** 3054", "2026-11-26", { status: "new" }),
   P("PT-1038", "Owen Kirwan", 1985, "083 *** 7781", "2026-11-27", { status: "new" }),
   P("PT-1039", "Clare Moloney", 1970, "087 *** 2245", "2013"),
-  P("PT-1040", "Fergal Keogh", 1964, "086 *** 8830", "2010"),
+  P("PT-1040", "Fergal Keogh", 1964, "086 *** 8830", "2010", {
+    plan: { id: "TP-021", title: "Extraction, upper left, and implant referral", value: 420, status: "presented", financing: null, presentedAt: "2026-10-29", clinician: "st-sk" },
+    docs: [{ id: "PT-1040-mh", name: "Medical history form", kind: "medical history", status: "on file", at: "2026-04-11" },
+      { id: "PT-1040-rf", name: "Implant referral letter", kind: "referral", status: "due", at: "2026-10-29" }] }),
   P("PT-1041", "Yvonne Carroll", 1983, "085 *** 6619", "2018"),
   P("PT-1042", "Shane Mulligan", 1997, "089 *** 4486", "2022"),
   P("PT-1043", "Treasa Ní Bhriain", 1990, "087 *** 1129", "2020"),
   P("PT-1044", "Colm Brophy", 1961, "086 *** 3392", "2008"),
-  P("PT-1045", "Ger Fennelly", 1975, "087 *** 5503", "2014"),
+  P("PT-1045", "Ger Fennelly", 1975, "087 *** 5503", "2014", { prefs: { channel: "phone", care: true, marketing: false }, flags: ["No texts, phone only"] }),
   P("PT-1046", "Lisa Whelan", 1988, "083 *** 2217", "2019"),
-  P("PT-1047", "Dermot Lyons", 1979, "087 *** 6688", "2026-11-27", { status: "new", docs: [] }),
+  P("PT-1047", "Dermot Lyons", 1979, "087 *** 6688", "2026-11-27", { status: "new", docs: [{ id: "PT-1047-mh", name: "Medical history form", kind: "medical history", status: "due", at: "2026-11-27" }] }),
 ];
 
 /* Today's diary. 570 of 720 staffed minutes are confirmed (79.2%); APT-1127 was cancelled at 09:31. */
@@ -543,6 +553,65 @@ const EVENTS: DentalEvent[] = [
   EV("EV-0020", "2026-11-26", 680, "Aoife Malone", "sop", "Exception opened: EXC-014", "Recall review skipped on 4 of 23 new patient visits.", { ref: "EXC-014" }),
 ];
 
+
+/* ── front desk contact log, message templates, campaigns ──────────────────────── */
+const COM = (id: string, patientId: string | null, name: string, channel: Communication["channel"], direction: Communication["direction"], template: string,
+  text: string, status: Communication["status"], date: string, at: number, by: string, ref?: string): Communication =>
+  ({ id, patientId, name, channel, direction, template, text, status, date, at, by, ref });
+
+const COMMS: Communication[] = [
+  COM("COM-09", "PT-1011", "Kevin Lynch", "phone", "in", "Call log", "Cancelled 14:15 today, child sick. Will ring back to rebook next week.", "logged", TODAY, 571, "Emma Fitzgerald", "APT-1127"),
+  COM("COM-08", null, "Róisín Gallagher", "phone", "in", "Call log", "New patient check-up, earliest available. Free after 2pm today. Added to the waitlist.", "logged", TODAY, 552, "Emma Fitzgerald", "WL-07"),
+  COM("COM-07", "PT-1013", "Rory Fitzpatrick", "sms", "out", "Appointment reminder", "Reminder of your hygiene visit Mon 30 Nov at 12:00. Reply C to confirm.", "sent", "2026-11-29", 600, "Front Desk & Booking", "APT-1113"),
+  COM("COM-06", "PT-1047", "Dermot Lyons", "phone", "in", "Voicemail", "Pain and swelling, lower left, since Thursday. A clinician to ring back.", "callback", "2026-11-27", 1072, "Emma Fitzgerald", "ENQ-062"),
+  COM("COM-05", null, "Ruth Nevin", "phone", "out", "Call log", "Gave the price of a hygiene visit. She'll call back to book.", "logged", "2026-11-27", 615, "Emma Fitzgerald", "ENQ-061"),
+  COM("COM-04", "PT-1009", "Seán Murphy", "phone", "out", "Call log", "Talked through finance options for plan TP-031. Coming in today at 12:15 to decide.", "logged", "2026-11-26", 840, "Aoife Malone", "TP-031"),
+  COM("COM-03", "PT-1023", "Tomás Ryan", "sms", "out", "Balance reminder", "A balance of €30 is on your account from your last visit. Pay by phone or at your next visit.", "sent", "2026-11-25", 600, "Finance & Close", "PT-1023"),
+  COM("COM-02", "PT-1033", "Bríd Maguire", "phone", "out", "Call log", "Offered an earlier hygiene slot. Mornings only, kept on the waitlist.", "logged", "2026-11-24", 650, "Emma Fitzgerald", "WL-04"),
+  COM("COM-01", "PT-1045", "Ger Fennelly", "phone", "in", "Preference change", "Asked not to be texted. Phone only.", "logged", "2026-11-12", 725, "Emma Fitzgerald", "PT-1045"),
+];
+
+const TEMPLATES: MessageTemplate[] = [
+  { id: "TPL-1", name: "Appointment reminder", channel: "sms", purpose: "care", text: "Hi {first}, a reminder of your appointment at the practice. Reply C to confirm or call us to change it." },
+  { id: "TPL-2", name: "Recall due", channel: "sms", purpose: "care", text: "Hi {first}, you're due your check-up. Reply to this text or call us and we'll find a time that suits." },
+  { id: "TPL-3", name: "Deposit link", channel: "sms", purpose: "care", text: "Hi {first}, a €20 deposit holds your appointment and comes off your bill on the day: [link]." },
+  { id: "TPL-4", name: "Balance reminder", channel: "email", purpose: "care", text: "Hi {first}, there's a balance on your account from your last visit. You can pay by phone or at your next visit." },
+  { id: "TPL-5", name: "Review request", channel: "sms", purpose: "marketing", text: "Thanks for coming in, {first}. If you have a minute, a Google review helps other people find us: [link]." },
+];
+
+const CAMPAIGNS: Campaign[] = [
+  { id: "CMP-03", name: "Lapsed hygiene patients", goal: "Patients with no hygiene visit in 18 months who said yes to marketing", channel: "SMS", status: "draft", by: "agent:recall" },
+  { id: "CMP-02", name: "New patient awareness", goal: "Local search visibility and referral thank-you cards", channel: "Google Business Profile, referral card", status: "draft", by: "st-am" },
+  { id: "CMP-01", name: "Autumn check-up reminder", goal: "Patients due a check-up before Christmas who said yes to marketing", channel: "SMS", status: "sent", by: "agent:recall",
+    decidedBy: "st-dom", audience: 3, excluded: 44, sentAt: "Mon 2 Nov, 10:00" },
+];
+
+/* Who each SOP applies to: the clinicians set up for its types, plus anyone with a step in it. */
+const STAFF_FOR_ROLE: Record<string, string[]> = { reception: ["st-ef"], nurse: ["st-cd", "st-mt"], manager: ["st-am"] };
+export function sopStaff(sop: Sop, items: ChecklistItem[]): string[] {
+  const out = new Set<string>();
+  STAFF.filter((x) => x.skills.some((t) => sop.typeIds.includes(t))).forEach((x) => out.add(x.id));
+  items.forEach((i) => (STAFF_FOR_ROLE[i.role] || []).forEach((id) => out.add(id)));
+  return Array.from(out);
+}
+
+function acks(): SopAck[] {
+  const out: SopAck[] = [];
+  let n = 0;
+  const pending: Record<string, string> = { "SOP-002:st-mt": addDays(TODAY, 4), "SOP-005:st-ef": addDays(TODAY, 2) };
+  SOPS.forEach((sop) => {
+    const v = sop.versions.find((x) => x.status === "approved");
+    if (!v) return;
+    sopStaff(sop, v.items).forEach((staffId, k) => {
+      n++;
+      const due = pending[sop.id + ":" + staffId];
+      out.push({ id: "ACK-" + String(600 + n), sopId: sop.id, v: v.v, staffId, status: due ? "pending" : "acknowledged",
+        at: due ? undefined : addDays("2026-10-14", 1 + (k % 4)), due: due || "2026-10-28" });
+    });
+  });
+  return out;
+}
+
 export function seed(): DentalState {
   const week = mergeWeek();
   const blocks = [TODAY].concat(workingDays(addDays(TODAY, 1), 4)).flatMap(blocksFor);
@@ -572,13 +641,17 @@ export function seed(): DentalState {
     events: EVENTS,
     sources: SOURCES,
     conflicts: CONFLICTS,
+    comms: COMMS,
+    templates: TEMPLATES,
+    campaigns: CAMPAIGNS,
+    acks: acks(),
     kpiTargets: { chairToday: 85, forward7: 80, unanswered: 0, conversion: 65, depositsAwaiting: 0, overdueRecalls: 5, missedRate: 5,
       collected: 52000, sopAdherence: 95, openExceptions: 0, completedVisits: 300, plansDecided: 75, retention: 70 },
     targetLog: [],
     kpiBoard: ["chairToday", "unanswered", "conversion", "depositsAwaiting", "overdueRecalls", "missedRate", "collected", "sopAdherence"],
     kpiPeriod: "30d",
-    seq: { ENQ: 64, PT: 1047, APT: 1200, DEP: 400, INV: 4810, PAY: 3010, TSK: 210, EXC: 15, EV: 35, WL: 7, RC: 118, RV: 22, AQ: 6, REL: 1 },
-    ui: { frontdesk: "enquiries", diary: "day", diaryDate: TODAY, clinical: "today", growth: "funnel", finance: "today", patientId: null, enquiryId: null,
+    seq: { ENQ: 64, PT: 1047, APT: 1200, DEP: 400, INV: 4810, PAY: 3010, TSK: 210, EXC: 15, EV: 35, WL: 7, RC: 118, RV: 22, AQ: 6, REL: 1, COM: 9, CMP: 3, ACK: 640 },
+    ui: { frontdesk: "overview", diary: "day", diaryDate: TODAY, clinical: "today", growth: "overview", finance: "today", patients: "directory", patientId: null, enquiryId: null,
       sopId: null, visitApptId: null, invoiceId: null, kpiId: null, booking: null, logEnquiry: false, experience: null },
     notice: null,
   };

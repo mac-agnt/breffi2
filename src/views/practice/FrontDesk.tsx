@@ -1,16 +1,19 @@
-/* Front desk: enquiries in, and today's patients through check-in and checkout.
-   Every action goes through the dental store, so the diary, the visit, Finance and Home move with it. */
+/* Front desk: the desk at a glance, enquiries in, today's patients through check-in and checkout,
+   and the calls and messages log. Every action goes through the dental store, so the diary, the
+   visit, Finance and Home move with it. */
 
-import { useState, type ReactNode } from "react";
-import { Btn, Card, Chip, Drawer, PageHead, Seg, type Tone } from "../../components/ui";
+import { useState, type CSSProperties, type ReactNode } from "react";
+import { Btn, Card, Check, Chip, Drawer, PageHead, Seg, type Tone } from "../../components/ui";
 import {
-  useDental, setUi, logEnquiry, setEnquiryStatus, addToWaitlist, openBooking, openPatient, openVisit, checkIn, checkout, payDeposit,
-  staffName, typeOf, patientOf,
+  useDental, setUi, logEnquiry, setEnquiryStatus, addToWaitlist, openBooking, openPatient, openVisit, openPage, checkIn, checkout, payDeposit,
+  logCall, templateBlock, sendTemplate, closeCallback, staffName, typeOf, patientOf,
 } from "../../logic/dental/store";
 import { can } from "../../logic/dental/roles";
-import type { Appointment, CommPrefs, DentalState, Enquiry } from "../../logic/dental/types";
+import type { Appointment, CommPrefs, Communication, DentalState, Enquiry, Patient } from "../../logic/dental/types";
 import { Act, ApptChip, Fig, G, Gl, More, Page, Proposal, Simulated, eur, fmtDay, hhmm, pname, slotLabel, surgery, tshort } from "./common";
 import "../../styles/practice-frontdesk.css";
+
+type Tab = DentalState["ui"]["frontdesk"];
 
 const ENQ_TONE: Record<Enquiry["status"], [string, Tone]> = {
   new: ["New", "warn"],
@@ -23,30 +26,335 @@ const CHANNEL: Record<string, string> = { phone: "Phone", web: "Web form", "walk
 const LOST_REASONS = ["Price", "No suitable time", "Went elsewhere", "Treatment we don't offer", "No reply after two tries"];
 
 const isOpen = (e: Enquiry) => e.status === "new" || e.status === "contacted" || e.status === "waitlist";
+const depositsWaiting = (s: DentalState) => s.appointments.filter((a) => a.status === "reserved").sort((a, b) => (a.date + a.start).localeCompare(b.date + b.start));
+const openCallbacks = (s: DentalState) => s.comms.filter((c) => c.status === "callback");
 
 export default function FrontDesk() {
   const s = useDental();
-  const tab = s.ui.frontdesk;
+  const tab: Tab = s.ui.frontdesk;
   const today = s.appointments.filter((a) => a.date === s.clock.date);
   const newCount = s.enquiries.filter((e) => e.status === "new").length;
   const toArrive = today.filter((a) => a.status === "confirmed" || a.status === "reserved").length;
   const depositsDue = s.deposits.filter((d) => d.status === "requested" && s.appointments.find((a) => a.id === d.apptId)?.status === "reserved").length;
+  const callbacks = openCallbacks(s).length;
   const enquiryOk = can(s, "enquiry").ok;
 
   return (
     <Page wide>
       <PageHead
         title="Front desk"
-        sub={newCount + " new " + (newCount === 1 ? "enquiry" : "enquiries") + ", " + toArrive + " still to arrive today, " + depositsDue + " deposit" + (depositsDue === 1 ? "" : "s") + " waiting"}
+        sub={newCount + " new " + (newCount === 1 ? "enquiry" : "enquiries") + ", " + toArrive + " still to arrive today, " + depositsDue + " deposit" + (depositsDue === 1 ? "" : "s") + " waiting, "
+          + callbacks + " callback" + (callbacks === 1 ? "" : "s") + " to make"}
         actions={enquiryOk ? (
           <Btn variant="solid" icon={<Gl d={G.plus} size={14} w={2.2} />} onClick={() => setUi({ logEnquiry: true })}>Log enquiry</Btn>
         ) : undefined}>
-        <Seg label="Front desk view" value={tab} onPick={(id) => setUi({ frontdesk: id as "enquiries" | "today" })}
-          items={[{ id: "enquiries", label: "Enquiries", count: newCount || undefined }, { id: "today", label: "Check-in and out", count: toArrive || undefined }]} />
+        <Seg label="Front desk view" value={tab} onPick={(id) => setUi({ frontdesk: id as Tab })}
+          items={[
+            { id: "overview", label: "Overview" },
+            { id: "enquiries", label: "Enquiries", count: newCount || undefined },
+            { id: "today", label: "Check-in and out", count: toArrive || undefined },
+            { id: "comms", label: "Calls and messages", count: callbacks || undefined },
+          ]} />
       </PageHead>
-      {tab === "enquiries" ? <Enquiries s={s} /> : <Today s={s} />}
+      {tab === "overview" && <Overview s={s} />}
+      {tab === "enquiries" && <Enquiries s={s} />}
+      {tab === "today" && <Today s={s} />}
+      {tab === "comms" && <Comms s={s} />}
       <LogEnquiry open={s.ui.logEnquiry} />
     </Page>
+  );
+}
+
+/* ── overview ─────────────────────────────────────────────────────────────── */
+
+function Tile({ label, value, note, tone, onClick, i }: { label: string; value: ReactNode; note: string; tone?: Tone; onClick: () => void; i: number }) {
+  return (
+    <button type="button" className={"fd-tile" + (tone ? " is-" + tone : "")} style={{ "--i": i } as CSSProperties} onClick={onClick}>
+      <span className="fd-tile-label">{label}</span>
+      <b className="fd-tile-value pr-num">{value}</b>
+      <span className="fd-tile-note">{note}<Gl d={G.arrow} size={13} /></span>
+    </button>
+  );
+}
+
+type Waiting = { key: string; who: string; what: string; tone: Tone; chip: string; action: ReactNode };
+
+function Overview({ s }: { s: DentalState }) {
+  const today = s.appointments.filter((a) => a.date === s.clock.date);
+  const newEnq = s.enquiries.filter((e) => e.status === "new");
+  const toArrive = today.filter((a) => a.status === "confirmed" || a.status === "reserved");
+  const ready = today.filter((a) => a.status === "completed");
+  const deposits = depositsWaiting(s);
+  const callbacks = openCallbacks(s);
+  const next = today.filter((a) => (a.status === "confirmed" || a.status === "reserved" || a.status === "arrived") && a.end > s.clock.at)
+    .sort((a, b) => a.start - b.start).slice(0, 5);
+  const proposals = s.actions.filter((x) => x.agent === "booking" && x.status === "proposed");
+  const goTab = (frontdesk: Tab, extra: Partial<DentalState["ui"]> = {}) => setUi({ frontdesk, ...extra });
+
+  const calledFor = new Set(callbacks.map((c) => c.ref).filter(Boolean));
+  const waiting: Waiting[] = [
+    ...callbacks.map((c): Waiting => {
+      const enq = c.ref ? s.enquiries.find((e) => e.id === c.ref) : undefined;
+      return { key: c.id, who: c.name, what: c.text, tone: enq?.clinicalFlag ? "bad" : "warn", chip: enq?.clinicalFlag ? "Clinician to call" : "Callback",
+        action: <Act perm={enq?.clinicalFlag ? "see:clinical" : "enquiry"} size="sm" variant="primary" onClick={() => closeCallback(c.id)}>Called back</Act> };
+    }),
+    ...newEnq.filter((e) => !calledFor.has(e.id)).map((e): Waiting => ({ key: e.id, who: e.name, what: e.request + ", " + e.source, tone: "warn", chip: "New enquiry",
+      action: <Btn size="sm" variant="primary" onClick={() => goTab("enquiries", { enquiryId: e.id })}>Open</Btn> })),
+    ...deposits.map((a): Waiting => ({ key: a.id, who: pname(s, a.patientId), what: tshort(s, a.typeId) + ", " + slotLabel(a), tone: "accent", chip: "Deposit due",
+      action: <Act perm="payment" size="sm" variant="primary" onClick={() => payDeposit(a.id)}>Take deposit</Act> })),
+  ];
+
+  return (
+    <div className="fd-stack">
+      <div className="fd-tiles">
+        <Tile i={0} label="New enquiries" value={newEnq.length} note="Answer them" tone={newEnq.length ? "warn" : undefined} onClick={() => goTab("enquiries")} />
+        <Tile i={1} label="Still to arrive" value={toArrive.length} note={next[0] ? "Next at " + hhmm(next[0].start) : "None left today"} onClick={() => goTab("today")} />
+        <Tile i={2} label="Ready to check out" value={ready.length} note="Signed off by the clinician" tone={ready.length ? "warn" : undefined} onClick={() => goTab("today")} />
+        <Tile i={3} label="Deposits waiting" value={deposits.length} note={deposits.length ? eur(deposits.reduce((t, a) => t + (s.deposits.find((d) => d.id === a.depositId)?.amount || 0), 0)) + " to come in" : "All paid"}
+          tone={deposits.length ? "accent" : undefined} onClick={() => goTab("today")} />
+        <Tile i={4} label="Callbacks to make" value={callbacks.length} note="Calls and messages" tone={callbacks.length ? "bad" : undefined} onClick={() => goTab("comms")} />
+      </div>
+
+      {proposals.length > 0 && (
+        <div className="fd-props">
+          {proposals.map((x) => <Proposal key={x.id} action={x} />)}
+        </div>
+      )}
+
+      <div className="fd-over">
+        <Card pad={false} title="Next in" meta={fmtDay(s.clock.date) + ", now " + hhmm(s.clock.at)}
+          actions={<Btn size="sm" variant="ghost" onClick={() => goTab("today")}>Whole day</Btn>}>
+          {next.length === 0 && <p className="fd-empty">No one else is due in today.</p>}
+          <div className="fd-day">
+            {next.map((a, i) => (
+              <div key={a.id} className="fd-appt-row is-compact" style={{ ["--i" as string]: i }}>
+                <span className="fd-time pr-num">{hhmm(a.start)}<small>{hhmm(a.end)}</small></span>
+                <span className="fd-bar" style={{ background: typeOf(s, a.typeId)?.color }} />
+                <button type="button" className="fd-who" onClick={() => openVisit(a.id)}>
+                  <b>{pname(s, a.patientId)}</b>
+                  <small>{tshort(s, a.typeId)}, {staffName(s, a.staffId)}, {surgery(a.surgeryId)}</small>
+                </button>
+                <span className="fd-next">{nextStep(s, a)}</span>
+              </div>
+            ))}
+          </div>
+        </Card>
+
+        <Card pad={false} title="Waiting on the desk" meta={waiting.length ? waiting.length + " to deal with" : "Nothing waiting"}>
+          {waiting.length === 0 && <p className="fd-empty">The desk is clear.</p>}
+          <div className="fd-waiting">
+            {waiting.map((w, i) => (
+              <div key={w.key} className="fd-wait-row" style={{ ["--i" as string]: i }}>
+                <span className="fd-wait-who">
+                  <b>{w.who}</b>
+                  <small>{w.what}</small>
+                </span>
+                <Chip tone={w.tone}>{w.chip}</Chip>
+                <span className="fd-next">{w.action}</span>
+              </div>
+            ))}
+          </div>
+        </Card>
+      </div>
+    </div>
+  );
+}
+
+/* ── calls and messages ───────────────────────────────────────────────────── */
+
+const COMM_STATUS: Record<Communication["status"], [string, Tone]> = {
+  logged: ["Logged", "neutral"],
+  sent: ["Sent (simulated)", "info"],
+  callback: ["Callback due", "warn"],
+  done: ["Called back", "ok"],
+};
+const commHow = (c: Communication) =>
+  c.channel === "phone" ? (c.direction === "in" ? "Call in" : "Call out") : c.channel === "sms" ? "Text" : c.channel === "email" ? "Email" : "Letter";
+const commWhen = (s: DentalState, c: Communication) => (c.date === s.clock.date ? "Today " : fmtDay(c.date) + " ") + hhmm(c.at);
+
+function noTextReason(p: Patient): string {
+  if (p.prefs.channel === "phone") return "Phone calls only";
+  if (p.prefs.channel === "post") return "Letters only";
+  if (p.prefs.care === false) return "Said no to care messages";
+  if (p.prefs.care !== true) return "Care preference not asked yet";
+  return "";
+}
+
+function refItems(s: DentalState, c: Communication) {
+  const items: { label: string; onSelect: () => void }[] = [];
+  if (c.patientId) items.push({ label: "Open patient", onSelect: () => openPatient(c.patientId!) });
+  const ref = c.ref || "";
+  if (ref.startsWith("ENQ-")) items.push({ label: "Open " + ref, onSelect: () => setUi({ frontdesk: "enquiries", enquiryId: ref }) });
+  if (ref.startsWith("APT-") && s.appointments.some((a) => a.id === ref)) items.push({ label: "Open visit " + ref, onSelect: () => openVisit(ref) });
+  if (ref.startsWith("WL-")) items.push({ label: "Open the waitlist", onSelect: () => openPage("Diary", { diary: "waitlist" }) });
+  return items;
+}
+
+function Comms({ s }: { s: DentalState }) {
+  const [filter, setFilter] = useState<"all" | "calls" | "messages">("all");
+  const callbacks = openCallbacks(s);
+  const log = s.comms
+    .filter((c) => (filter === "all" ? true : filter === "calls" ? c.channel === "phone" : c.channel !== "phone"))
+    .slice()
+    .sort((a, b) => (b.date + String(b.at).padStart(4, "0")).localeCompare(a.date + String(a.at).padStart(4, "0")));
+  const noText = s.patients.filter((p) => noTextReason(p)).sort((a, b) => a.name.localeCompare(b.name));
+
+  return (
+    <div className="fd-comms">
+      <div className="fd-stack">
+        <Card pad={false} title="Callbacks to make" meta={callbacks.length ? "Ring back, then mark it done" : "No callbacks waiting"}>
+          {callbacks.length === 0 && <p className="fd-empty">Everyone who asked for a call has had one.</p>}
+          <div className="fd-waiting">
+            {callbacks.map((c, i) => {
+              const enq = c.ref ? s.enquiries.find((e) => e.id === c.ref) : undefined;
+              return (
+                <div key={c.id} className="fd-wait-row" style={{ ["--i" as string]: i }}>
+                  <span className="fd-wait-who">
+                    <b>{c.name}</b>
+                    <small>{c.text} Logged {commWhen(s, c)} by {c.by}.</small>
+                  </span>
+                  {enq?.clinicalFlag ? <Chip tone="bad">Clinician to call</Chip> : <Chip tone="warn">Callback</Chip>}
+                  <span className="fd-next">
+                    <Act perm={enq?.clinicalFlag ? "see:clinical" : "enquiry"} size="sm" variant="primary" onClick={() => closeCallback(c.id)}
+                      title={enq?.clinicalFlag ? "A clinician makes this call. Pulse does not triage symptoms." : undefined}>Called back</Act>
+                  </span>
+                </div>
+              );
+            })}
+          </div>
+        </Card>
+
+        <Card pad={false} title="Contact log" meta={s.comms.length + " calls and messages, newest first"}
+          actions={<Seg size="sm" label="Filter the log" value={filter} onPick={(id) => setFilter(id as typeof filter)}
+            items={[{ id: "all", label: "All" }, { id: "calls", label: "Calls" }, { id: "messages", label: "Messages" }]} />}>
+          <div className="ui-table fd-log">
+            {log.length === 0 && <p className="fd-empty">Nothing logged yet.</p>}
+            {log.map((c, i) => {
+              const [label, tone] = COMM_STATUS[c.status];
+              const items = refItems(s, c);
+              return (
+                <div key={c.id} className="ui-tr fd-log-row" style={{ ["--i" as string]: i }}>
+                  <div className="ui-td fd-log-when">
+                    <span className="pr-num">{commWhen(s, c)}</span>
+                    <small>{commHow(c)}</small>
+                  </div>
+                  <div className="ui-td fd-log-what">
+                    <b>{c.name}<span>{c.template}</span></b>
+                    <small>{c.text}</small>
+                    <small className="fd-log-by">{c.by}{c.ref ? ", " + c.ref : ""}</small>
+                  </div>
+                  <div className="ui-td fd-log-status"><Chip tone={tone}>{label}</Chip></div>
+                  <div className="ui-td is-end">{items.length > 0 ? <More items={items} label={"More for " + c.id} /> : <span />}</div>
+                </div>
+              );
+            })}
+          </div>
+        </Card>
+      </div>
+
+      <div className="fd-stack">
+        <LogCallForm s={s} />
+        <SendMessageForm s={s} />
+        <Card pad={false} title="No texts" meta={noText.length + " patients to ring or write to instead"}>
+          <div className="fd-notext">
+            {noText.map((p) => (
+              <div key={p.id} className="fd-notext-row">
+                <span className="fd-wait-who"><b>{p.name}</b><small>{noTextReason(p)}</small></span>
+                <Btn size="sm" variant="ghost" onClick={() => openPatient(p.id)}>Open</Btn>
+              </div>
+            ))}
+          </div>
+        </Card>
+      </div>
+    </div>
+  );
+}
+
+const byName = (s: DentalState) => s.patients.slice().sort((a, b) => a.name.localeCompare(b.name));
+
+function LogCallForm({ s }: { s: DentalState }) {
+  const blank = { patientId: "", name: "", direction: "in" as "in" | "out", text: "", callback: false };
+  const [f, setF] = useState(blank);
+  const [tried, setTried] = useState(false);
+  const p = f.patientId ? patientOf(s, f.patientId) : undefined;
+  const who = p ? p.name : f.name.trim();
+  const save = () => {
+    setTried(true);
+    if (!who || !f.text.trim()) return;
+    const id = logCall({ patientId: p ? p.id : null, name: who, direction: f.direction, text: f.text, callback: f.callback });
+    if (id) { setF(blank); setTried(false); }
+  };
+  return (
+    <Card title="Log a call" meta="While you're on the phone, or straight after">
+      <div className="fd-form">
+        <label className="pr-field">
+          <span>Patient</span>
+          <select value={f.patientId} onChange={(e) => setF((x) => ({ ...x, patientId: e.target.value }))}>
+            <option value="">Not a patient yet</option>
+            {byName(s).map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}
+          </select>
+        </label>
+        {!p && (
+          <label className="pr-field">
+            <span>Name</span>
+            <input value={f.name} onChange={(e) => setF((x) => ({ ...x, name: e.target.value }))} placeholder="First and last name" />
+            {tried && !who && <small className="is-bad">Add who the call was with.</small>}
+          </label>
+        )}
+        <div className="pr-field">
+          <span>Who rang</span>
+          <Seg size="sm" label="Call direction" value={f.direction} onPick={(id) => setF((x) => ({ ...x, direction: id as "in" | "out" }))}
+            items={[{ id: "in", label: "They rang us" }, { id: "out", label: "We rang them" }]} />
+        </div>
+        <label className="pr-field">
+          <span>What was said</span>
+          <textarea rows={3} value={f.text} onChange={(e) => setF((x) => ({ ...x, text: e.target.value }))} placeholder="Wants a Friday morning, will confirm by text" />
+          {tried && !f.text.trim() && <small className="is-bad">Note what the call was about.</small>}
+        </label>
+        <label className="fd-checkline">
+          <Check checked={f.callback} onChange={(v) => setF((x) => ({ ...x, callback: v }))} label="Someone needs to ring back" />
+          <span>Someone needs to ring back</span>
+        </label>
+        <div className="fd-row">
+          <Act perm="enquiry" variant="primary" onClick={save}>Log call</Act>
+        </div>
+      </div>
+    </Card>
+  );
+}
+
+function SendMessageForm({ s }: { s: DentalState }) {
+  const [tpl, setTpl] = useState(s.templates[0]?.id || "");
+  const [pid, setPid] = useState("");
+  const t = s.templates.find((x) => x.id === tpl);
+  const p = pid ? patientOf(s, pid) : undefined;
+  const block = pid && tpl ? templateBlock(s, tpl, pid) : "";
+  const preview = t ? t.text.replace(/\{first\}/g, p ? p.name.split(" ")[0] : "{first}") : "";
+  return (
+    <Card title="Send a message" meta="Approved templates only">
+      <div className="fd-form">
+        <label className="pr-field">
+          <span>Template</span>
+          <select value={tpl} onChange={(e) => setTpl(e.target.value)}>
+            {s.templates.map((x) => <option key={x.id} value={x.id}>{x.name}, {x.channel === "sms" ? "text" : "email"}</option>)}
+          </select>
+          {t && <small>{t.purpose === "care" ? "Care message: needs a yes to care messages." : "Marketing: only goes to patients who said yes to marketing."}</small>}
+        </label>
+        <label className="pr-field">
+          <span>Patient</span>
+          <select value={pid} onChange={(e) => setPid(e.target.value)}>
+            <option value="">Pick a patient</option>
+            {byName(s).map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}
+          </select>
+          {block && <small className="is-bad">{block}</small>}
+        </label>
+        {t && <blockquote className="pr-draft-read">{preview}</blockquote>}
+        <div className="fd-row">
+          <Act perm="enquiry" variant="primary" disabled={!pid || !!block} onClick={() => { sendTemplate(tpl, pid); setPid(""); }}>Send (simulated)</Act>
+        </div>
+        <Simulated>No text or email leaves this demo. The send is written to the log.</Simulated>
+      </div>
+    </Card>
   );
 }
 

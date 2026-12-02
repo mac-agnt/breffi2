@@ -81,4 +81,24 @@
 .cl-add{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr) minmax(0,1fr) auto;gap:10px;align-items:end}
 @container page (max-width:760px){.cl-add{grid-template-columns:minmax(0,1fr)}}
 
-@media (prefers-reduced-motion: reduce){.cl-sop{animation:none}}
+/* adoption and exceptions */
+.cl-figs.cl-figs-top{padding:0 0 4px}
+.cl-note.cl-note-end{margin:12px 0 0}
+.cl-acts{display:inline-flex;align-items:center;justify-content:flex-end;gap:6px}
+.cl-acks{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;align-items:start}
+@container page (max-width:900px){.cl-acks{grid-template-columns:minmax(0,1fr)}}
+.cl-ack-card{animation:rowIn .3s var(--ease) backwards;animation-delay:calc(var(--i,0) * 40ms)}
+.cl-ack-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column}
+.cl-ack-list li{display:flex;align-items:center;gap:10px;min-height:48px;padding:6px 0;border-top:1px solid var(--border)}
+.cl-ack-list li:first-child{border-top:0}
+.cl-ack-who{flex:1;display:flex;flex-direction:column;min-width:0}
+.cl-ack-who b{font-size:13px;font-weight:500;color:var(--ink)}
+.cl-ack-who small{margin-top:2px;font-size:11.5px;line-height:1.4;color:var(--faint)}
+.cl-ack-list li.is-waiting .cl-ack-who small{color:var(--dim)}
+.cl-ack-next{margin:10px 0 0;padding-top:10px;border-top:1px solid var(--border);font-size:12px;line-height:1.5;color:var(--dim)}
+@container page (max-width:480px){
+  .cl-ack-list li{flex-wrap:wrap}
+  .cl-ack-list li>.pr-act,.cl-ack-list li>.ui-btn{margin-left:36px}
+}
+
+@media (prefers-reduced-motion: reduce){.cl-sop,.cl-ack-card{animation:none}}

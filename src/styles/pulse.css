@@ -53,15 +53,15 @@ html,body{margin:0;padding:0;height:100%}
 --surface-strong:#ffffff;--overlay:rgba(255,255,255,.97);--tooltip:rgba(22,22,26,.96);--tooltip-ink:#ffffff;
 --border:rgba(17,17,20,.08);--border-strong:rgba(17,17,20,.17);--card-shadow:0 1px 2px rgba(17,17,20,.04);
 --ink:#151518;--body:#3b3d42;--dim:#6a6d74;--faint:#999ca3;--mid:#7f8289;
---accent:#0071e3;--on-accent:#ffffff;--on-accent-2:rgba(255,255,255,.78);--on-accent-strong:rgba(255,255,255,.92);--on-accent-soft:rgba(255,255,255,.32);
---accent-hover:#0064c8;--accent-soft:rgba(0,113,227,.1);--accent-faint:rgba(0,113,227,.05);--accent-line:rgba(0,113,227,.3);
+--accent:#176B70;--on-accent:#ffffff;--on-accent-2:rgba(255,255,255,.78);--on-accent-strong:rgba(255,255,255,.92);--on-accent-soft:rgba(255,255,255,.32);
+--accent-hover:#1f8087;--accent-soft:rgba(23,107,112,.1);--accent-faint:rgba(23,107,112,.05);--accent-line:rgba(23,107,112,.3);
 --ok:#12794a;--ok-soft:rgba(18,121,74,.1);--warn:#a05a12;--warn-soft:rgba(176,108,26,.12);--bad:#c0261e;--bad-soft:rgba(192,38,30,.09);--bad-on-accent:#ffd9d4;--bad-on-accent-ink:#8c2118;--kpi-card:#ffffff;--kpi-ink:#151518;--kpi-dim:#6a6d74;--kpi-up:#12794a;--kpi-down:#c0261e;
 --neutral:rgba(17,17,20,.22);--track:rgba(17,17,20,.07);--scrim:rgba(20,22,28,.24);
 --pill-bg:#ffffff;--pill-ink:#151518;--surface-faint:#fafaf9;
 --glass-surface:rgba(255,255,255,.58);--glass-surface-2:rgba(255,255,255,.72);--glass-border:rgba(255,255,255,.5);--glass-highlight:rgba(255,255,255,.7);--glass-shadow:rgba(20,30,45,.18);--glass-tint:rgba(150,190,230,.22);
 --flap:linear-gradient(178deg,#ffffff 0%,#f1f1ef 49%,#e7e7e4 51%,#f7f7f6 100%);--flap-hinge:rgba(17,17,20,.14);--flap-notch:var(--bg);
---glow-a:rgba(0,113,227,.06);--glow-b:rgba(0,113,227,.03);--grid:rgba(17,17,20,.04);--ease:cubic-bezier(.2,.8,.2,1);
---bloom-a:rgba(0,113,227,.26);--bloom-b:rgba(96,190,255,.3);--bloom-c:rgba(158,120,255,.2);--hero-field:#ffffff;--records-card:#ffffff;--chip:#ffffff;--chip-border:rgba(17,17,20,.1);
+--glow-a:rgba(23,107,112,.06);--glow-b:rgba(23,107,112,.03);--grid:rgba(17,17,20,.04);--ease:cubic-bezier(.2,.8,.2,1);
+--bloom-a:rgba(23,107,112,.26);--bloom-b:rgba(96,190,255,.3);--bloom-c:rgba(158,120,255,.2);--hero-field:#ffffff;--records-card:#ffffff;--chip:#ffffff;--chip-border:rgba(17,17,20,.1);
 --hero-grad:linear-gradient(180deg,#eef3fb 0%,#d9e6f8 30%,#c4d9f5 60%,#e9eff8 100%)}
 [data-theme="indigo"]{
 --bg:#0a0b13;--rail:rgba(255,255,255,.028);--surface:rgba(255,255,255,.045);--surface-2:rgba(255,255,255,.06);
@@ -109,19 +109,19 @@ html,body{margin:0;padding:0;height:100%}
 --bloom-a:rgba(201,104,63,.28);--bloom-b:rgba(230,160,90,.3);--bloom-c:rgba(210,130,70,.22);--hero-field:rgba(255,253,249,.97);--records-card:rgba(255,253,249,.96);--chip:rgba(255,253,249,.92);--chip-border:rgba(50,36,20,.12);
 --hero-grad:linear-gradient(180deg,#fdf0e2 0%,#fbdcc0 18%,#f4bd93 38%,#e69a68 58%,#f2c199 80%,#fbe9d8 100%)}
 [data-theme="mist"]{
---bg:#eef1f4;--rail:rgba(255,255,255,.6);--surface:rgba(255,255,255,.78);--surface-2:rgba(255,255,255,.92);
+--bg:#F6F8F7;--rail:rgba(255,255,255,.6);--surface:rgba(255,255,255,.78);--surface-2:rgba(255,255,255,.92);
 --surface-strong:#ffffff;--overlay:rgba(255,255,255,.94);--tooltip:rgba(22,30,32,.96);--tooltip-ink:#ffffff;
 --border:rgba(18,30,34,.1);--border-strong:rgba(18,30,34,.22);--card-shadow:0 1px 2px rgba(18,30,34,.05);
---ink:#141e20;--body:#3c4a4c;--dim:#67787a;--faint:#96a4a6;--mid:#7c8b8d;
---accent:#0e9f6e;--on-accent:#ffffff;--on-accent-2:rgba(255,255,255,.8);--on-accent-strong:rgba(255,255,255,.92);--on-accent-soft:rgba(255,255,255,.3);
---accent-hover:#0eb27b;--accent-soft:rgba(14,159,110,.1);--accent-faint:rgba(14,159,110,.05);--accent-line:rgba(14,159,110,.3);
+--ink:#172B32;--body:#3c4a4c;--dim:#67787a;--faint:#96a4a6;--mid:#7c8b8d;
+--accent:#176B70;--on-accent:#ffffff;--on-accent-2:rgba(255,255,255,.8);--on-accent-strong:rgba(255,255,255,.92);--on-accent-soft:rgba(255,255,255,.3);
+--accent-hover:#0eb27b;--accent-soft:rgba(23,107,112,.1);--accent-faint:rgba(23,107,112,.05);--accent-line:rgba(23,107,112,.3);
 --ok:#12794a;--ok-soft:rgba(18,121,74,.12);--warn:#96601a;--warn-soft:rgba(150,96,26,.13);--bad:#b3261e;--bad-soft:rgba(179,38,30,.11);--bad-on-accent:#ffd9d4;--bad-on-accent-ink:#8c2118;--kpi-card:#ffffff;--kpi-ink:#16181c;--kpi-dim:#6b7078;--kpi-up:#12794a;--kpi-down:#b3261e;
 --neutral:rgba(18,30,34,.26);--track:rgba(18,30,34,.09);--scrim:rgba(14,22,24,.28);
 --pill-bg:#141e20;--pill-ink:#ffffff;--surface-faint:rgba(255,255,255,.45);
 --glass-surface:rgba(255,255,255,.58);--glass-surface-2:rgba(255,255,255,.72);--glass-border:rgba(255,255,255,.5);--glass-highlight:rgba(255,255,255,.7);--glass-shadow:rgba(15,30,32,.22);--glass-tint:rgba(120,200,190,.2);
 --flap:linear-gradient(178deg,#ffffff 0%,#eaf0ef 49%,#dfe8e6 51%,#f2f6f5 100%);--flap-hinge:rgba(18,30,34,.16);--flap-notch:var(--bg);
---glow-a:rgba(14,159,110,.07);--glow-b:rgba(14,159,180,.035);--grid:rgba(18,30,34,.04);--ease:cubic-bezier(.2,.8,.2,1);
---bloom-a:rgba(14,159,110,.28);--bloom-b:rgba(96,190,220,.3);--bloom-c:rgba(120,160,220,.2);--hero-field:rgba(255,255,255,.97);--records-card:rgba(255,255,255,.96);--chip:rgba(255,255,255,.92);--chip-border:rgba(18,30,34,.12);
+--glow-a:rgba(23,107,112,.07);--glow-b:rgba(14,159,180,.035);--grid:rgba(18,30,34,.04);--ease:cubic-bezier(.2,.8,.2,1);
+--bloom-a:rgba(23,107,112,.28);--bloom-b:rgba(96,190,220,.3);--bloom-c:rgba(120,160,220,.2);--hero-field:rgba(255,255,255,.97);--records-card:rgba(255,255,255,.96);--chip:rgba(255,255,255,.92);--chip-border:rgba(18,30,34,.12);
 --hero-grad:linear-gradient(180deg,#e6f7f1 0%,#c3ecdd 18%,#94ddc2 38%,#5fc7a3 58%,#98d9bf 80%,#e3f4ec 100%)}
 [data-theme="plum"]{
 --bg:#100a10;--rail:rgba(255,255,255,.028);--surface:rgba(255,255,255,.045);--surface-2:rgba(255,255,255,.06);
@@ -154,23 +154,23 @@ html,body{margin:0;padding:0;height:100%}
 --bloom-a:rgba(244,86,26,.44);--bloom-b:rgba(255,140,60,.3);--bloom-c:rgba(200,70,40,.26);--hero-field:rgba(16,12,10,.86);--records-card:rgba(14,11,9,.90);--chip:rgba(13,10,8,.82);--chip-border:rgba(255,255,255,.10);
 --hero-grad:linear-gradient(180deg,#0e0805 0%,#3a1405 18%,#7a2708 40%,#f4561a 60%,#a8380e 82%,#120b07 100%)}
 [data-theme="harbour"]{
---ui:"Geist",system-ui,sans-serif;--mono:"Geist",system-ui,sans-serif;--fig-weight:600;--card-r:20px;--cta-r:999px;--chip-r:999px;--panel:#0f1316;--r-ctl:999px;--r-md:16px;--r-sm:12px;--kpi-band:#101417;--kpi-card:#161b1e;--kpi-ink:#f3f5f4;--kpi-dim:#9aa39f;--kpi-up:#5ee79a;--kpi-down:#ef4b52;--rail-active:#1b2124;--rail-active-ink:#5ee79a;--rail-active-ring:inset 0 1px 0 rgba(255,255,255,.04);
+--ui:"Geist",system-ui,sans-serif;--mono:"Geist",system-ui,sans-serif;--fig-weight:600;--card-r:20px;--cta-r:999px;--chip-r:999px;--panel:#0f1316;--r-ctl:999px;--r-md:16px;--r-sm:12px;--kpi-band:#101417;--kpi-card:#161b1e;--kpi-ink:#f3f5f4;--kpi-dim:#9aa39f;--kpi-up:#5ee79a;--kpi-down:#ef4b52;--rail-active:#1b2124;--rail-active-ink:#6cc6bb;--rail-active-ring:inset 0 1px 0 rgba(255,255,255,.04);
 --bg:#0b0e10;--rail:#0e1214;--surface:#13171a;--surface-2:#191e21;
 --surface-strong:#161a1d;--overlay:rgba(19,23,26,.97);--tooltip:#1d2226;--tooltip-ink:#f3f5f4;
 --border:rgba(255,255,255,.07);--border-strong:rgba(255,255,255,.14);--card-shadow:0 1px 0 rgba(255,255,255,.03) inset;
 --ink:#f3f5f4;--body:#cdd4d0;--dim:#9aa39f;--faint:#6b7470;--mid:#838c88;
---accent:#5ee79a;--on-accent:#07170e;--on-accent-2:rgba(7,23,14,.66);--on-accent-strong:rgba(7,23,14,.86);--on-accent-soft:rgba(7,23,14,.22);
---accent-hover:#7ef0b0;--accent-soft:rgba(94,231,154,.16);--accent-faint:rgba(94,231,154,.07);--accent-line:rgba(94,231,154,.3);
---accent-fill:linear-gradient(90deg,#52e08c 0%,#8cf2b8 100%);--accent-glow:0 0 26px rgba(94,231,154,.28);
+--accent:#5fbfb4;--on-accent:#04201f;--on-accent-2:rgba(4,32,31,.66);--on-accent-strong:rgba(4,32,31,.86);--on-accent-soft:rgba(4,32,31,.22);
+--accent-hover:#80d3c8;--accent-soft:rgba(95,191,180,.17);--accent-faint:rgba(95,191,180,.08);--accent-line:rgba(95,191,180,.34);
+--accent-fill:linear-gradient(90deg,#4fb3a8 0%,#8fd3c4 100%);--accent-glow:0 0 26px rgba(95,191,180,.26);
 --ok:#5ee79a;--ok-soft:rgba(94,231,154,.13);--warn:#f0883e;--warn-soft:rgba(240,136,62,.15);--bad:#ef4b52;--bad-soft:rgba(239,75,82,.14);--bad-on-accent:#5c1418;--bad-on-accent-ink:#4e1014;
 --neutral:rgba(255,255,255,.22);--track:#23292d;--scrim:rgba(5,7,8,.62);
 --pill-bg:#1d2327;--pill-ink:#f3f5f4;--surface-faint:#101416;
---glass-surface:#161b1e;--glass-surface-2:#1b2124;--glass-border:rgba(255,255,255,.09);--glass-highlight:rgba(255,255,255,.05);--glass-shadow:rgba(0,0,0,.55);--glass-tint:rgba(94,231,154,.08);
+--glass-surface:#161b1e;--glass-surface-2:#1b2124;--glass-border:rgba(255,255,255,.09);--glass-highlight:rgba(255,255,255,.05);--glass-shadow:rgba(0,0,0,.55);--glass-tint:rgba(95,191,180,.08);
 --flap:linear-gradient(178deg,#1a1f22 0%,#15191c 49%,#101315 51%,#171b1e 100%);--flap-hinge:rgba(0,0,0,.6);--flap-notch:#0b0e10;
---glow-a:rgba(94,231,154,.06);--glow-b:rgba(59,159,232,.04);--grid:rgba(255,255,255,.02);--ease:cubic-bezier(.2,.8,.2,1);
---bloom-a:rgba(94,231,154,.36);--bloom-b:rgba(59,159,232,.28);--bloom-c:rgba(240,136,62,.22);--hero-field:#13171a;--records-card:#13171a;--chip:#13171a;--chip-border:rgba(255,255,255,.08);
---hero-grad:linear-gradient(180deg,#07100b 0%,#0b2616 22%,#10432a 46%,#1a7a48 64%,#0f3a24 84%,#0a0f0c 100%)}
-[data-theme="light"] button[style*="background:var(--ink)"],[data-theme="light"] [style*="background-color:var(--ink)"]{background:#0071e3 !important;color:#fff !important}
+--glow-a:rgba(95,191,180,.06);--glow-b:rgba(59,159,232,.04);--grid:rgba(255,255,255,.02);--ease:cubic-bezier(.2,.8,.2,1);
+--bloom-a:rgba(23,107,112,.5);--bloom-b:rgba(59,159,232,.28);--bloom-c:rgba(240,136,62,.22);--hero-field:#13171a;--records-card:#13171a;--chip:#13171a;--chip-border:rgba(255,255,255,.08);
+--hero-grad:linear-gradient(180deg,#071010 0%,#0a2425 22%,#0f3f41 46%,#176B70 64%,#0e3537 84%,#0a0f0f 100%)}
+[data-theme="light"] button[style*="background:var(--ink)"],[data-theme="light"] [style*="background-color:var(--ink)"]{background:#176B70 !important;color:#fff !important}
 [data-theme="light"] [data-kpi-band]{--on-accent:#16181c;--on-accent-2:#6b7078;--on-accent-strong:#3d424a;--on-accent-soft:rgba(20,22,28,.08)}
 [data-theme="light"] [data-kpi-band] > * > div, [data-theme="light"] [data-kpi-band] [style*="var(--kpi-card)"]{box-shadow:0 0 0 1px rgba(20,22,28,.08),0 1px 3px rgba(20,22,28,.05)}
 /* Top-bar tab highlight on light themes: a tonal step off the bar, like dark. No drop shadow, the tab group's mask clips it. */

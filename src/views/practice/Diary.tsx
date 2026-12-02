@@ -2,13 +2,14 @@ import { useState, type CSSProperties } from "react";
 import { Btn, Card, Chip, PageHead, Seg, SectionHead, type MenuItem } from "../../components/ui";
 import {
   useDental, setUi, openBooking, openVisit, openPatient, payDeposit, cancelAppointment, reschedule, approveAction, approvedVersion, staffName,
+  setOnlineBookable,
 } from "../../logic/dental/store";
 import { can } from "../../logic/dental/roles";
 import { HOLDS, CONFIRMED, freeGaps, explainDay, eligibleSlots, validateSlot, type SlotReq } from "../../logic/dental/rules";
 import { chairMinutes } from "../../logic/dental/kpis";
 import { addDays, weekday, workingDays, relDay, pct, plural } from "../../logic/dental/format";
 import type { Appointment, DentalState, ReleasedSlot, SurgeryId, UiState } from "../../logic/dental/types";
-import { Page, Act, Checks, Proposal, ApptChip, Fig, Gl, G, More, pname, tshort, sname, surgery, hhmm, fmtDay, eur } from "./common";
+import { Page, Act, Checks, Proposal, ApptChip, Fig, Gl, G, More, Simulated, pname, tshort, sname, surgery, hhmm, fmtDay, eur } from "./common";
 import "../../styles/practice-diary.css";
 
 /* The diary: two surgeries, the working sessions behind them and every appointment on one grid.
@@ -23,6 +24,8 @@ const TABS: { id: UiState["diary"]; label: string }[] = [
   { id: "day", label: "Day" },
   { id: "week", label: "Week" },
   { id: "waitlist", label: "Waitlist" },
+  { id: "capacity", label: "Capacity" },
+  { id: "online", label: "Online booking" },
   { id: "rules", label: "Booking rules" },
 ];
 
@@ -72,6 +75,8 @@ export default function Diary() {
       {tab === "day" && <DayView />}
       {tab === "week" && <WeekView />}
       {tab === "waitlist" && <WaitlistView />}
+      {tab === "capacity" && <CapacityView />}
+      {tab === "online" && <OnlineView />}
       {tab === "rules" && <RulesView />}
     </Page>
   );
@@ -442,6 +447,230 @@ function MatchCard({ rel }: { rel: ReleasedSlot }) {
       )}
       {offer && <div className="dy-prop"><Proposal action={offer} /></div>}
     </Card>
+  );
+}
+
+/* ── capacity ────────────────────────────────────────────────────────────── */
+
+const overlap = (a: { start: number; end: number }, b: { start: number; end: number }) => Math.max(0, Math.min(a.end, b.end) - Math.max(a.start, b.start));
+const reservedMinutes = (s: DentalState, dates: string[]) =>
+  s.appointments.filter((a) => dates.includes(a.date) && a.status === "reserved").reduce((t, a) => t + a.end - a.start, 0);
+
+type Fill = { key: string; date: string; surgeryId: SurgeryId; staffId: string; start: number; end: number; rel?: ReleasedSlot;
+  waitlist?: { id: string; name: string; typeId: string; enquiryId?: string; patientId?: string }; typeId?: string; why: string };
+
+/** Free time on a day that something could go into, and the one thing it suits best. */
+function fillsFor(s: DentalState, date: string): Fill[] {
+  const waiting = s.waitlist.filter((w) => w.status === "waiting");
+  const rels = s.released.filter((r) => r.date === date && r.status === "open");
+  const out: Fill[] = [];
+  for (const g of freeGaps(s, date)) {
+    const start = date === s.clock.date ? Math.max(g.start, roundUp15(s.clock.at)) : g.start;
+    if (g.end - start < 15) continue;
+    const rel = rels.find((r) => r.surgeryId === g.surgeryId && r.start >= start && r.end <= g.end);
+    const at = rel ? rel.start : start;
+    const fits = (typeId: string, patientId?: string) => {
+      const t = s.types.find((x) => x.id === typeId);
+      return !!t && at + t.minutes <= g.end && validateSlot(s, { typeId, staffId: g.staffId, surgeryId: g.surgeryId, date, start: at, patientId }).ok;
+    };
+    const w = waiting.find((x) => fits(x.typeId, x.patientId));
+    const t = w ? undefined : s.types.slice().sort((a, b) => b.minutes - a.minutes).find((x) => fits(x.id));
+    const len = g.end - at;
+    const why = w ? w.name + " is waiting for " + tshort(s, w.typeId).toLowerCase() + " and it fits every rule"
+      : t ? "Nobody waiting fits. " + t.short + " (" + t.minutes + " min) would"
+      : len < 30 ? "Too short for any appointment type" : "Nothing fits the session it sits in";
+    out.push({ key: g.surgeryId + g.start, date, surgeryId: g.surgeryId, staffId: g.staffId, start: at, end: g.end, rel,
+      waitlist: w ? { id: w.id, name: w.name, typeId: w.typeId, enquiryId: w.enquiryId, patientId: w.patientId } : undefined, typeId: t?.id, why });
+  }
+  return out.sort((a, b) => (b.waitlist ? 1 : 0) - (a.waitlist ? 1 : 0) || (b.typeId ? 1 : 0) - (a.typeId ? 1 : 0) || a.start - b.start);
+}
+
+function CapacityView() {
+  const s = useDental();
+  const start = mondayOf(s.ui.diaryDate || s.clock.date);
+  const days = workingDays(start, 5);
+  const staffed = days.filter((d) => s.blocks.some((b) => b.date === d));
+  const [pick, setPick] = useState<string>(s.clock.date);
+  const day = staffed.includes(pick) ? pick : staffed.find((d) => d >= s.clock.date) || staffed[0] || days[0];
+  const wk = chairMinutes(s, days);
+  const wkRes = reservedMinutes(s, days);
+  const free = Math.max(0, wk.available - wk.booked - wkRes);
+  const waiting = s.waitlist.filter((w) => w.status === "waiting");
+  const demand = waiting.reduce((t, w) => t + (s.types.find((x) => x.id === w.typeId)?.minutes || 0), 0);
+  const blocks = s.blocks.filter((b) => b.date === day).sort((a, b) => a.surgeryId.localeCompare(b.surgeryId) || a.start - b.start);
+  const fills = fillsFor(s, day);
+  const useful = fills.filter((f) => f.waitlist || f.typeId || f.rel);
+  const rest = fills.length - useful.length;
+  return (
+    <div className="dy-cap">
+      <div className="dy-toolbar">
+        <div className="dy-nav">
+          <Btn size="sm" variant="ghost" aria-label="Previous week" onClick={() => setUi({ diaryDate: addDays(start, -7) })}><Gl d="M15 6l-6 6 6 6" size={14} w={2.2} /></Btn>
+          <b className="dy-date">Week of {fmtDay(start)}</b>
+          <Btn size="sm" variant="ghost" aria-label="Next week" onClick={() => setUi({ diaryDate: addDays(start, 7) })}><Gl d="M9 6l6 6-6 6" size={14} w={2.2} /></Btn>
+          {mondayOf(s.clock.date) !== start && <Btn size="sm" onClick={() => setUi({ diaryDate: s.clock.date })}>This week</Btn>}
+        </div>
+        <span className="dy-util">Confirmed minutes over staffed surgery minutes</span>
+      </div>
+
+      {staffed.length === 0 ? (
+        <Card><p className="dy-line pr-muted">No sessions are set for this week in the demo. The seed runs from {fmtDay(s.clock.date)} for five working days.</p></Card>
+      ) : (
+        <>
+          <div className="ui-grid is-4">
+            <Card><Fig label="Confirmed this week" value={pct(wk.booked, wk.available)} note={wk.booked.toLocaleString("en-IE") + " of " + wk.available.toLocaleString("en-IE") + " staffed minutes"} /></Card>
+            <Card><Fig label="Waiting on a deposit" value={wkRes + " min"} note="Reserved, not counted until paid" tone={wkRes ? "warn" : undefined} /></Card>
+            <Card><Fig label="Free staffed time" value={free.toLocaleString("en-IE") + " min"} note="Inside working sessions" /></Card>
+            <Card><Fig label="Waitlist demand" value={demand + " min"} note={plural(waiting.length, "person", "people") + " waiting"} /></Card>
+          </div>
+
+          <Card title="Day by day" meta="Pick a day to see its sessions and gaps">
+            <div className="dy-cap-days">
+              {days.map((d) => {
+                const m = chairMinutes(s, [d]);
+                const r = reservedMinutes(s, [d]);
+                const has = m.available > 0;
+                return (
+                  <button key={d} type="button" className={"dy-cap-day" + (d === day ? " is-on" : "")} disabled={!has} onClick={() => setPick(d)}>
+                    <span className="dy-cap-label"><b>{relDay(d, s.clock.date)}</b>{relDay(d, s.clock.date) !== fmtDay(d) && <small>{fmtDay(d)}</small>}</span>
+                    <span className="dy-cap-bar" aria-hidden="true">
+                      {has && <i className="is-booked" style={{ width: (m.booked / m.available) * 100 + "%" }} />}
+                      {has && r > 0 && <i className="is-reserved" style={{ width: (r / m.available) * 100 + "%" }} />}
+                    </span>
+                    <span className="dy-cap-num pr-num">{has ? pct(m.booked, m.available, 0) : "No sessions"}<small>{has ? m.booked + " of " + m.available + " min" : ""}</small></span>
+                  </button>
+                );
+              })}
+            </div>
+            <p className="pr-fine"><span className="dy-key is-booked" /> Confirmed <span className="dy-key is-reserved" /> Reserved, waiting on a deposit. A reservation isn't booked capacity until the deposit is paid.</p>
+          </Card>
+
+          <div className="dy-cap-split">
+            <Card title={"Sessions, " + (relDay(day, s.clock.date) === fmtDay(day) ? fmtDay(day) : relDay(day, s.clock.date) + ", " + fmtDay(day))}
+              meta={plural(blocks.length, "session")} pad={false}
+              actions={<Btn size="sm" variant="ghost" onClick={() => setUi({ diary: "day", diaryDate: day })}>Open the day</Btn>}>
+              <div className="ui-table" style={{ "--cols": "minmax(130px,1.3fr) minmax(110px,1fr) 64px 72px 72px 56px 56px" } as CSSProperties}>
+                <div className="ui-tr is-head"><span className="ui-td">Who and room</span><span className="ui-td">Session</span><span className="ui-td is-num">Staffed</span><span className="ui-td is-num">Confirmed</span><span className="ui-td is-num">Reserved</span><span className="ui-td is-num">Free</span><span className="ui-td is-num">Use</span></div>
+                {blocks.map((b, i) => {
+                  const appts = s.appointments.filter((a) => a.date === day && a.surgeryId === b.surgeryId);
+                  const sched = b.end - b.start;
+                  const conf = appts.filter((a) => CONFIRMED.has(a.status)).reduce((t, a) => t + overlap(a, b), 0);
+                  const res = appts.filter((a) => a.status === "reserved").reduce((t, a) => t + overlap(a, b), 0);
+                  return (
+                    <div key={b.id} className="ui-tr" style={{ "--i": i } as CSSProperties}>
+                      <span className="ui-who"><span><b>{sname(s, b.staffId)}</b><small>{surgery(b.surgeryId)}</small></span></span>
+                      <span className="ui-td pr-num">{hhmm(b.start)} to {hhmm(b.end)}<small className="dy-cap-kind">{b.kinds.join(", ")}</small></span>
+                      <span className="ui-td is-num">{sched}</span>
+                      <span className="ui-td is-num">{conf}</span>
+                      <span className="ui-td is-num">{res || "None"}</span>
+                      <span className="ui-td is-num">{Math.max(0, sched - conf - res)}</span>
+                      <span className="ui-td is-num">{pct(conf, sched, 0)}</span>
+                    </div>
+                  );
+                })}
+              </div>
+            </Card>
+
+            <Card title="Gaps worth filling" meta={useful.length ? plural(useful.length, "gap") + (rest ? ", " + rest + " too short or held for other work" : "") : "Nothing left to fill"}>
+              {useful.length === 0 ? (
+                <p className="dy-line pr-muted">Every gap left on this day is too short or held for work nobody is waiting for.</p>
+              ) : (
+                <div className="dy-fills">
+                  {useful.map((f) => {
+                    const slot = { date: f.date, start: f.start, staffId: f.staffId, surgeryId: f.surgeryId };
+                    const first = f.waitlist ? f.waitlist.name.split(" ")[0] : "";
+                    return (
+                      <div key={f.key} className="dy-fill">
+                        <span className="dy-fill-when pr-num"><b>{hhmm(f.start)} to {hhmm(f.end)}</b><small>{surgery(f.surgeryId)}, {sname(s, f.staffId)}, {f.end - f.start} min</small></span>
+                        <span className="dy-fill-why">{f.rel ? "Released by a cancellation. " : ""}{f.why}</span>
+                        <span className="dy-fill-act">
+                          {f.rel ? <Btn size="sm" variant="primary" onClick={() => setUi({ diary: "waitlist" })}>See who fits</Btn>
+                            : f.waitlist ? <Act perm="book" size="sm" variant="primary" onClick={() => openBooking({ typeId: f.waitlist!.typeId, waitlistId: f.waitlist!.id, enquiryId: f.waitlist!.enquiryId, patientId: f.waitlist!.patientId, slot })}>Offer to {first}</Act>
+                            : <Act perm="book" size="sm" onClick={() => openBooking({ typeId: f.typeId, slot })}>Book</Act>}
+                          <More items={[
+                            { label: "Open the day", onSelect: () => setUi({ diary: "day", diaryDate: f.date }) },
+                            { label: "Open the waitlist", onSelect: () => setUi({ diary: "waitlist" }) },
+                          ]} />
+                        </span>
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+            </Card>
+          </div>
+        </>
+      )}
+    </div>
+  );
+}
+
+/* ── online booking ──────────────────────────────────────────────────────── */
+
+function OnlineView() {
+  const s = useDental();
+  const allowed = can(s, "settings");
+  const on = s.types.filter((t) => t.online);
+  const week = workingDays(s.clock.date, 5);
+  const online = s.appointments.filter((a) => week.includes(a.date) && a.source === "online booking" && HOLDS.has(a.status));
+  const reserved = online.filter((a) => a.status === "reserved").length;
+  const fmtSlot = (r: SlotReq) => (relDay(r.date, s.clock.date) === fmtDay(r.date) ? fmtDay(r.date) : relDay(r.date, s.clock.date)) + " " + hhmm(r.start);
+  return (
+    <div className="dy-online">
+      <Card title="What patients can book themselves" meta={on.length + " of " + s.types.length + " appointment types online"}>
+        <div className="dy-otypes">
+          {s.types.map((t) => {
+            const who = s.staff.filter((x) => t.roles.includes(x.role) && x.skills.includes(t.id)).map((x) => x.short);
+            const next = t.online ? eligibleSlots(s, t.id, { online: true, limit: 3 }) : [];
+            return (
+              <div key={t.id} className={"dy-otype" + (t.online ? " is-on" : "")} style={{ "--tc": t.color } as CSSProperties}>
+                <span className="dy-otype-main">
+                  <b className="dy-type"><i />{t.name}</b>
+                  <small>{t.minutes} min, {t.deposit ? eur(t.deposit) + " deposit" : "no deposit"}, {who.length ? who.join(", ") : "nobody set up yet"}</small>
+                  {t.online ? (
+                    <span className="dy-chips dy-otype-next">
+                      {next.length ? next.map((r) => <span key={r.date + r.start + r.surgeryId} className="dy-time is-static">{fmtSlot(r)}</span>)
+                        : <span className="pr-muted">No online times in the next five working days</span>}
+                    </span>
+                  ) : (
+                    <small className="dy-otype-off">{t.id === "T-EMERG" ? "Needs a staff call before booking (SOP-005). Stays with reception." : "Reception books it after a call."}</small>
+                  )}
+                </span>
+                <span className="dy-switch-wrap" title={!allowed.ok ? "Only the owner changes this. " + allowed.why : t.online ? "Take off online booking" : "Open to online booking"}>
+                  {!allowed.ok && <Gl d={G.lock} size={12} />}
+                  <button type="button" role="switch" aria-checked={t.online} aria-label={"Online booking for " + t.name}
+                    className={"dy-switch" + (t.online ? " is-on" : "")} disabled={!allowed.ok} onClick={() => setOnlineBookable(t.id, !t.online)}>
+                    <i />
+                  </button>
+                </span>
+              </div>
+            );
+          })}
+        </div>
+        {!allowed.ok && <p className="pr-fine"><Gl d={G.lock} size={11} /> Only the owner changes what patients can book online. {allowed.why}</p>}
+      </Card>
+
+      <div className="dy-online-side">
+        <Card title="The patient's view" meta="A phone booking page, in this browser only"
+          actions={<Btn size="sm" variant="primary" icon={<Gl d={G.phone} size={13} />} onClick={() => setUi({ experience: "booking" })}>Open phone booking</Btn>}>
+          <div className="dy-figs">
+            <Fig label="Booked online, next 5 days" value={online.length} note={online.length ? plural(online.length, "appointment") : "None yet"} />
+            <Fig label="Waiting on a deposit" value={reserved} note="Reserved, not booked" tone={reserved ? "warn" : undefined} />
+          </div>
+        </Card>
+        <Card title="Rules online">
+          <ul className="dy-policies">
+            <li><b>Only what is switched on.</b> Patients see the types on the left and nothing else.</li>
+            <li><b>From the next working day.</b> Same day goes through reception, so the front desk sees it first.</li>
+            <li><b>Same checks as the diary.</b> Who is set up for it, the room, the session template and no overlap. A time that fails any of them is never offered.</li>
+            <li><b>Deposits hold the slot.</b> A type with a deposit is reserved until it is paid, and only then counts as booked capacity.</li>
+            <li><b>Anything else is a call.</b> Emergencies and anything needing assessment go to reception.</li>
+          </ul>
+          <div className="dy-row-end"><Btn size="sm" variant="ghost" onClick={() => setUi({ diary: "rules" })}>Check a slot against the rules</Btn></div>
+        </Card>
+        <Simulated>Online booking here is a preview. No patient can reach it from outside this demo, and deposits are simulated.</Simulated>
+      </div>
+    </div>
   );
 }
 
